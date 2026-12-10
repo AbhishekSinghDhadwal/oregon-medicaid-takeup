@@ -1,3 +1,16 @@
+# personal, not part of the published repository
+source/
+notes.md
+worklogs.md
+dumps/
+
+# generated outputs. the small summary tables are committed by hand; the
+# per-person prediction files are large and regenerate from the data.
+results/**/*prediction*.csv
+results/**/common_nuisance.csv
+results/**/common_sample.csv
+figures/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
