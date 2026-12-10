@@ -16,7 +16,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from oregon.analysis import (FROZEN, PRIMARY, RESULTS, SPLIT_SEEDS, Learners,
+from oregon.analysis import (EXTRA_METHODS, FROZEN, PRIMARY, RESULTS,
+                             SPLIT_SEEDS, Learners,
                              Ohie, audit_counts, audit_missingness,
                              average_effects, chronic_effects, detectability,
                              holm, instrumental_forest_groups,
@@ -123,6 +124,27 @@ def run_learners(data, out, frozen=FROZEN, keep_sample=False):
         save(support, "iv_forest_support.csv", out)
     else:
         print("  no instrumental forest predictions found; skipping appendix a2")
+    return primary
+
+
+def run_extensions(data, out, frozen=FROZEN):
+    """three more learners, reported on their own so table 3 is untouched."""
+    print("extended learner comparison")
+    summaries, primary = [], None
+    for label, seed in SPLIT_SEEDS.items():
+        directory = frozen if label == "A" else frozen / f"split_{seed}"
+        learners = Learners(data, label, seed)
+        learners.prepare().nuisances().train().add_forests(directory).extras()
+        summary, gates = learners.evaluate(EXTRA_METHODS)
+        print(f"  split {label}: " + ", ".join(
+            f"{row.outcome} {row.method} p="
+            + ("flat" if pd.isna(row.gates_p) else f"{row.gates_p:.4f}")
+            for row in summary.itertuples()))
+        summaries.append(summary)
+        if label == "A":
+            primary = learners
+            save(gates, "extended_gates.csv", out)
+    save(pd.concat(summaries, ignore_index=True), "extended_splits.csv", out)
     return primary
 
 
@@ -292,6 +314,39 @@ def write_summary(out):
                       "tests within each allocation. The allocations reuse the same "
                       "people, so they are correlated checks rather than independent "
                       "replications.", ""]
+
+    extended = read("extended_splits.csv")
+    if extended is not None:
+        lines += ["## Three further learners", "",
+                  "Reported apart from the published comparison, so the Holm "
+                  "adjustment behind the table above is unchanged. These share "
+                  "the same splits, the same fifteen predictors and the same "
+                  "gate evaluation.", "",
+                  "| Outcome | Method | Split A | Split B | Split C | Q4 minus Q1, split A |",
+                  "| --- | --- | --- | --- | --- | --- |"]
+        for outcome, label, places in [("doc", "Office visits", 3),
+                                       ("oop", "Spending ($)", 2)]:
+            for method, name in EXTRA_METHODS.items():
+                cells, gap = [], ""
+                for split in "ABC":
+                    hit = extended[(extended.outcome == outcome)
+                                   & (extended.method == method)
+                                   & (extended.split == split)]
+                    if hit.empty:
+                        cells.append("")
+                        continue
+                    r = hit.iloc[0]
+                    flat = pd.isna(r.gates_p)
+                    cells.append("no spread" if flat
+                                 else f"{r.gates_p:.3f} ({r.gates_p_holm:.3f})")
+                    if split == "A":
+                        gap = ("" if flat else f"{r.q4_minus_q1:,.{places}f} "
+                               f"({r.q4_minus_q1_se:,.{places}f})")
+                if any(cells):
+                    lines.append(f"| {label} | {name} | " + " | ".join(cells)
+                                 + f" | {gap} |")
+        lines += ["", "Holm p-values in parentheses, over the six "
+                      "method-by-outcome tests among these three learners.", ""]
 
     iv = read("iv_forest_gates.csv")
     iv_tests = read("iv_forest_tests.csv")
@@ -518,7 +573,7 @@ def build_parser():
     parser.add_argument("command", nargs="?", default="all",
                         choices=["all", "effects", "diagnoses", "learners",
                                  "missingness", "power", "figures", "verify",
-                                 "forests"])
+                                 "extensions", "forests"])
     parser.add_argument("--data", type=Path, default=None,
                         help="folder holding the four oregonhie_*.dta files")
     parser.add_argument("--results", type=Path, default=RESULTS,
@@ -556,12 +611,17 @@ def main(argv=None):
     data = Ohie(args.data) if args.data else Ohie()
     stages = {"effects": [run_effects], "diagnoses": [run_diagnoses],
               "missingness": [run_missingness]}
+    if args.command == "extensions":
+        run_extensions(data, out, args.frozen)
+        write_summary(out)
+        return 0
     if args.command == "all":
         run_effects(data, out)
         run_diagnoses(data, out)
         run_learners(data, out, args.frozen, args.keep_sample)
         run_missingness(data, out)
         run_power(data, out, args.frozen)
+        run_extensions(data, out, args.frozen)
         run_figures(out, args.figures)
     elif args.command == "learners":
         run_learners(data, out, args.frozen, args.keep_sample)

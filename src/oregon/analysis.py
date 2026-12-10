@@ -633,6 +633,12 @@ METHODS = {"interaction": "Interaction regression",
            "causal_forest": "Causal forest",
            "dr_learner": "Doubly robust learner"}
 
+# three further learners, kept apart from the published comparison so that the
+# multiplicity adjustment behind table 3 is not disturbed by adding to it
+EXTRA_METHODS = {"lasso": "Lasso on the doubly robust scores",
+                 "bayesian_forest": "Bayesian forest",
+                 "ensemble": "Ensemble of five learners"}
+
 
 def _imputer(frame, rows, columns):
     """median imputer fitted on the development rows only, with an indicator.
@@ -823,7 +829,68 @@ class Learners:
         self.predictions = self.predictions.merge(saved, on=shared, validate="1:1")
         return self
 
-    def evaluate(self):
+    def extras(self):
+        """three more ways to predict the effect, fitted on the same half.
+
+        the lasso is the python answer to the r glmnet step in the original
+        pipeline. the bayesian forest is the dirichlet-weighted tree ensemble of
+        taddy and others, which gives a posterior mean of the effect function
+        without a second engine to install. the ensemble standardises all five
+        learners, averages them and puts the result back on the doubly robust
+        learner's scale, so its gate table reads in visits and dollars.
+        """
+        from sklearn.linear_model import LassoCV
+        from sklearn.tree import DecisionTreeRegressor
+        sample, predictions = self.sample, self.predictions
+        dev = sample.split.eq("development").to_numpy()
+        val = ~dev
+        x = sample[self.features].to_numpy(float)
+        w = sample.weight_12m.to_numpy(float)
+        mean = np.average(x[dev], weights=w[dev], axis=0)
+        sd = np.sqrt(np.average((x[dev] - mean) ** 2, weights=w[dev], axis=0))
+        sd[sd < 1e-10] = 1
+        xs = (x - mean) / sd
+        households = sample.loc[dev, "household_id"].to_numpy()
+        codes, groups = pd.factorize(households, sort=True)
+        rng = np.random.default_rng(self.seed)
+
+        for label in PRIMARY:
+            target = sample[f"{label}_dr"].to_numpy(float)
+            lasso = LassoCV(cv=5, random_state=self.seed, max_iter=20000,
+                            alphas=60)
+            lasso.fit(xs[dev], target[dev], sample_weight=w[dev])
+            predictions[f"{label}_lasso"] = lasso.predict(xs[val])
+
+            # households, not people, get the dirichlet weight, because the
+            # lottery drew households
+            total = np.zeros(int(val.sum()))
+            trees = 500
+            for b in range(trees):
+                draw = rng.dirichlet(np.ones(len(groups))) * len(groups)
+                tree = DecisionTreeRegressor(min_samples_leaf=150, max_depth=6,
+                                             max_features=0.7,
+                                             random_state=self.seed + b)
+                tree.fit(x[dev], target[dev], sample_weight=w[dev] * draw[codes])
+                total += tree.predict(x[val])
+            predictions[f"{label}_bayesian_forest"] = total / trees
+
+            members = [f"{label}_{m}" for m in
+                       ["interaction", "dr_learner", "causal_forest",
+                        "lasso", "bayesian_forest"]]
+            present = [c for c in members if c in predictions]
+            standard = np.column_stack([
+                (predictions[c].to_numpy() - predictions[c].mean())
+                / (predictions[c].std() or 1) for c in present])
+            combined = standard.mean(axis=1)
+            # put the average back on the doubly robust learner's scale so the
+            # gate table and the calibration slope stay in visits and dollars
+            anchor = predictions[f"{label}_dr_learner"]
+            predictions[f"{label}_ensemble"] = (
+                anchor.mean() + combined * anchor.std())
+        self.predictions = predictions
+        return self
+
+    def evaluate(self, methods=None):
         """estimate the real lottery effect inside each predicted-effect quartile.
 
         quartiles come from the development-sample predictions alone, so the
@@ -842,12 +909,35 @@ class Learners:
         summaries, gates = [], []
         for label, outcome in PRIMARY.items():
             y = test[outcome].to_numpy(float)
-            available = [m for m in METHODS if f"{label}_{m}" in test]
+            available = [m for m in (methods or METHODS) if f"{label}_{m}" in test]
             for method in available:
                 tau = test[f"{label}_{method}"].to_numpy(float)
-                bins = np.asarray(pd.qcut(tau, q=4, labels=False, duplicates="drop"))
-                if len(np.unique(bins)) != 4:
-                    raise ValueError(f"{label}_{method} does not split into four groups")
+                spread = len(np.unique(tau)) >= 4
+                if spread:
+                    bins = np.asarray(pd.qcut(tau, q=4, labels=False,
+                                              duplicates="drop"))
+                    spread = len(np.unique(bins)) == 4
+                if not spread:
+                    # the method gives too few distinct predictions to cut into
+                    # quartiles, usually because it shrank every coefficient
+                    # away. that is an answer about the method, not a failure,
+                    # but on the published comparison it would be a bug.
+                    if methods is None:
+                        raise ValueError(
+                            f"{label}_{method} does not split into four groups")
+                    summaries.append(dict(
+                        outcome=label, method=method, split=self.label,
+                        n_validation=len(test), households=int(test.household_id.nunique()),
+                        gates_p=np.nan, gates_f=np.nan,
+                        q4_minus_q1=0.0, q4_minus_q1_se=np.nan,
+                        q4_minus_q1_ci_low=np.nan, q4_minus_q1_ci_high=np.nan,
+                        q4_minus_q1_p=np.nan,
+                        calibration_slope=np.nan, calibration_slope_se=np.nan,
+                        aipw_slope=np.nan, aipw_slope_p=np.nan,
+                        predicted_mean=weighted_mean(tau, w),
+                        predicted_sd=float(np.sqrt(
+                            np.average((tau - weighted_mean(tau, w)) ** 2, weights=w)))))
+                    continue
                 base = np.column_stack([cells, z])
                 design = np.column_stack([base * (bins == j)[:, None] for j in range(4)])
                 f = fit(y, design, w, hh)
@@ -886,8 +976,10 @@ class Learners:
                     predicted_sd=float(np.sqrt(np.average(centred ** 2, weights=w)))))
                 test[f"{label}_{method}_quartile"] = bins + 1
         summary = pd.DataFrame(summaries)
-        # holm over the six method-by-outcome equality tests in this allocation
-        summary["gates_p_holm"] = holm(summary.gates_p)
+        # holm over the method-by-outcome equality tests in this allocation
+        tested = summary.gates_p.notna()
+        summary["gates_p_holm"] = np.nan
+        summary.loc[tested, "gates_p_holm"] = holm(summary.loc[tested, "gates_p"])
         self.validation = test
         return summary, pd.DataFrame(gates)
 

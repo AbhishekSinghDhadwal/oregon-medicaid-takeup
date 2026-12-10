@@ -68,6 +68,21 @@ Equality tests use the joint household-clustered covariance across groups. Holm 
 
 Holm p-values in parentheses, over the six method-by-outcome tests within each allocation. The allocations reuse the same people, so they are correlated checks rather than independent replications.
 
+## Three further learners
+
+Reported apart from the published comparison, so the Holm adjustment behind the table above is unchanged. These share the same splits, the same fifteen predictors and the same gate evaluation.
+
+| Outcome | Method | Split A | Split B | Split C | Q4 minus Q1, split A |
+| --- | --- | --- | --- | --- | --- |
+| Office visits | Lasso on the doubly robust scores | 0.005 (0.023) | 0.659 (1.000) | 0.417 (1.000) | 0.531 (0.213) |
+| Office visits | Bayesian forest | 0.732 (1.000) | 0.901 (1.000) | 0.297 (1.000) | 0.232 (0.225) |
+| Office visits | Ensemble of five learners | 0.056 (0.222) | 0.130 (0.651) | 0.395 (1.000) | 0.467 (0.219) |
+| Spending ($) | Lasso on the doubly robust scores | no spread | no spread | no spread |  |
+| Spending ($) | Bayesian forest | 0.355 (1.000) | 0.397 (1.000) | 0.734 (1.000) | 5.51 (50.41) |
+| Spending ($) | Ensemble of five learners | 0.475 (1.000) | 0.398 (1.000) | 0.244 (1.000) | -7.81 (49.94) |
+
+Holm p-values in parentheses, over the six method-by-outcome tests among these three learners.
+
 ## Instrumental-forest groups
 
 | Outcome | Quartile | First stage (pp) | First-stage t squared | 2SLS effect |
