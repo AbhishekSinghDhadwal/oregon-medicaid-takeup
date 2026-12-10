@@ -5,7 +5,7 @@
 const FIG = { w: 760, h: 520, m: { t: 64, r: 28, b: 54, l: 160 } };
 const COL = {
   ink: "#14213d", navy: "#1f4e8c", steel: "#9aa4b2",
-  light: "#dce5f2", faint: "#eef1f6", gray: "#6b7280", warm: "#b4552d",
+  light: "#d3ddee", faint: "#eef1f6", gray: "#6b7280", warm: "#b4552d",
 };
 
 let D = null;
@@ -908,16 +908,68 @@ let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (!current) return;
+    if (!D) return;
+    if (!current) { drawCover(); return; }
+    drawCover();
     const held = current;
     current = null;
     activate(held);
   }, 180);
 });
 
+// the cover picture: the whole waiting list, with the share who ended up
+// enrolled lighting up across it. same unit as the first chapter, one dot for
+// fifty people, so the reader already knows how to read it when they arrive
+function drawCover() {
+  const host = d3.select("#coverart");
+  const width = host.node().getBoundingClientRect().width || 900;
+  const per = 50;
+  const dots = Math.round(D.samples.public_use_roster / per);
+  const cell = width > 760 ? 9 : 7;
+  const cols = Math.max(Math.floor((width - 4) / cell), 20);
+  const rows = Math.ceil(dots / cols);
+  const height = rows * cell + 6;
+  const share = D.first_stage.estimate / 100;
+  const slow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  host.selectAll("*").remove();
+  const svg = host.append("svg")
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .attr("preserveAspectRatio", "xMidYMid meet");
+  // scattered by a fixed integer hash rather than Math.random, so every
+  // reader sees the same picture and the pattern does not band against the
+  // number of columns the way an even step or a sine does
+  const scatter = (n) => {
+    let a = (n + 0x9e3779b9) >>> 0;
+    a = Math.imul(a ^ (a >>> 16), 0x21f0aaad) >>> 0;
+    a = Math.imul(a ^ (a >>> 15), 0x735a2d97) >>> 0;
+    a = (a ^ (a >>> 15)) >>> 0;
+    return a / 4294967296;
+  };
+  // order the dots by the hash and light exactly the right number of them, so
+  // the picture shows the take-up rate the caption quotes rather than roughly
+  const lit = new Set(d3.range(dots)
+    .sort((a, b) => scatter(a) - scatter(b))
+    .slice(0, Math.round(dots * share)));
+  svg.append("g").selectAll("circle").data(d3.range(dots)).join("circle")
+    .attr("cx", (i) => 4 + (i % cols) * cell)
+    .attr("cy", (i) => 4 + Math.floor(i / cols) * cell)
+    .attr("r", cell * 0.33)
+    .attr("fill", COL.light)
+    .transition().duration(slow ? 0 : 700)
+    .delay((i) => (slow ? 0 : 400 + (i % cols) * 9))
+    .attr("fill", (i) => (lit.has(i) ? COL.navy : COL.light));
+
+  d3.select("#covercaption")
+    .text(`${count(D.samples.public_use_roster)} people on the list, one dot for fifty. `
+      + `The lottery raised the chance of being enrolled by `
+      + `${num(D.first_stage.estimate, 1)} points.`);
+}
+
 d3.json("data.json").then((loaded) => {
   D = loaded;
   fillProse();
+  drawCover();
   build();
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();

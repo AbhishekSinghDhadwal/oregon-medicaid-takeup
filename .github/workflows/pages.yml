@@ -10,14 +10,19 @@ on:
     paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
+# deploy-pages reads the artifact it is handed back through the actions api,
+# so it needs actions: read as well
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
+# a deploy that is already running is left to finish. cancelling one midway can
+# leave the published site half updated
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:

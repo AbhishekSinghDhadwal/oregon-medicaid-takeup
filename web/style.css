@@ -6,7 +6,7 @@
   --gray: #6b7280;
   --navy: #1f4e8c;
   --steel: #9aa4b2;
-  --light: #dce5f2;
+  --light: #d3ddee;
   --faint: #eef1f6;
   --rule: #d8d4cc;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
@@ -30,61 +30,90 @@ body {
 /* ------------------------------------------------------------------ cover */
 
 .cover {
-  max-width: 44rem;
+  max-width: 62rem;
   margin: 0 auto;
-  padding: 16vh 1.5rem 14vh;
+  padding: 7vh 1.5rem 5vh;
 }
+
+.cover-text { max-width: 40rem; }
 
 .kicker {
   font-family: var(--sans);
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--gray);
-  margin: 0 0 1.6rem;
+  color: var(--navy);
+  margin: 0 0 1.4rem;
 }
 
 .cover h1 {
-  font-size: clamp(2.1rem, 5.4vw, 3.4rem);
-  line-height: 1.12;
+  font-size: clamp(2.6rem, 7.2vw, 5rem);
+  line-height: 1.02;
   font-weight: 500;
   color: var(--ink);
-  margin: 0 0 1.8rem;
-  letter-spacing: -0.01em;
+  margin: 0 0 1.6rem;
+  letter-spacing: -0.02em;
 }
 
 .standfirst {
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   color: var(--body);
-  margin: 0 0 1.2rem;
-  max-width: 36rem;
+  margin: 0 0 1rem;
+  max-width: 34rem;
+}
+
+/* the whole waiting list, drawn once on load. it is the first thing that
+   moves on the page, and it is the same picture the first chapter opens with */
+.cover-art {
+  margin: 2.6rem 0 0.8rem;
+  min-height: 120px;
+}
+
+.cover-art svg { width: 100%; height: auto; display: block; }
+
+.cover-caption {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--gray);
+  margin: 0;
+  min-height: 1.2rem;
 }
 
 .byline {
   font-family: var(--sans);
   font-size: 0.82rem;
   color: var(--gray);
-  margin: 2.6rem 0 0;
-  padding-top: 1.2rem;
+  margin: 1.8rem 0 0;
+  padding-top: 1rem;
   border-top: 1px solid var(--rule);
 }
 
 .scrollcue {
+  display: inline-block;
+  text-decoration: none;
+  margin: 1.8rem 0 0;
+  padding: 0.7rem 1.3rem 0.7rem 1.4rem;
+  border: 1px solid var(--navy);
+  border-radius: 999px;
   font-family: var(--sans);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--steel);
-  margin: 4rem 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  background: transparent;
+  transition: background 0.2s, color 0.2s;
 }
 
 .scrollcue::after {
-  content: "";
-  display: block;
-  width: 1px;
-  height: 2.4rem;
-  margin-top: 0.7rem;
-  background: linear-gradient(var(--steel), transparent);
+  content: " \2193";
+  display: inline-block;
+  animation: nudge 1.9s ease-in-out infinite;
+}
+
+.scrollcue:hover { background: var(--navy); color: #fff; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
 }
 
 /* -------------------------------------------------------------- the rail */
@@ -112,13 +141,19 @@ body {
   transition: width 0.12s linear;
 }
 
+/* the label floats over the page, so it carries its own background rather
+   than printing on top of whatever text happens to be under it */
 .rail-label {
+  display: inline-block;
   font-family: var(--sans);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gray);
-  margin: 0.5rem 0 0 1.5rem;
+  background: var(--paper);
+  padding: 0.2rem 0.55rem 0.25rem;
+  border-radius: 0 0 3px 0;
+  margin: 0 0 0 1.5rem;
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -157,7 +192,7 @@ body {
   border-radius: 2px;
   padding: 1.4rem 1.5rem;
   margin: 0 0 42vh;
-  opacity: 0.32;
+  opacity: 0.45;
   transform: translateY(6px);
   transition: opacity 0.35s, transform 0.35s, border-left-color 0.35s;
 }
@@ -271,8 +306,13 @@ body {
 .links { padding-left: 1.1rem; margin: 0; }
 .links li { margin-bottom: 0.9rem; font-size: 0.96rem; }
 
-a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--light); }
-a:hover { border-bottom-color: var(--navy); }
+a:not(.scrollcue) {
+  color: var(--navy);
+  text-decoration: none;
+  border-bottom: 1px solid var(--light);
+}
+
+a:not(.scrollcue):hover { border-bottom-color: var(--navy); }
 
 code {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -306,4 +346,5 @@ code {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .card { transition: none; }
+  .scrollcue::after { animation: none; }
 }
