@@ -9,6 +9,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "attach the binaries to this existing release tag"
+        required: false
 
 permissions:
   contents: write
@@ -19,9 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             name: oregon-macos-arm64
-          - os: macos-13
+          # the last intel mac image github publishes, supported to august 2027
+          - os: macos-15-intel
             name: oregon-macos-x86_64
           - os: ubuntu-22.04
             name: oregon-linux-x86_64
@@ -62,7 +67,8 @@ jobs:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.name }}
       - name: attach to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/${{ matrix.name }}
