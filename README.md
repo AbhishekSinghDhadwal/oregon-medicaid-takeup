@@ -21,20 +21,15 @@ take-up rather than a larger effect of coverage.
 ./oregon
 ```
 
-That is the whole setup. The first run builds a private environment under
-`.venv`, installs the pinned packages and then rebuilds everything, which takes
-about ten minutes. Later runs start straight away. On Windows use `oregon.cmd`
-instead. If [uv](https://docs.astral.sh/uv) is on your path it gets used, since
-it is much faster; otherwise Python's own `venv` and `pip` do the same job. You
-need Python 3.12 or newer and nothing else.
+The first run builds a `.venv`, installs the pinned packages and rebuilds
+everything, which takes about ten minutes. Later runs start straight away. On
+Windows use `oregon.cmd`. You need Python 3.12 or newer; [uv](https://docs.astral.sh/uv)
+is used if it is on your path, otherwise `venv` and `pip`.
 
-Prebuilt executables for macOS, Linux and Windows are attached to each
-[release](../../releases), for anyone who would rather not have Python at all.
-Put one next to `data/ohie` and run it the same way as the script above. They
-are around 56 MB each because they carry a Python interpreter along with the
-compiled NumPy, SciPy and scikit-learn libraries, which are native to one
-operating system and one processor. That is also why there is one per platform
-rather than a single file that runs everywhere.
+If you would rather not have Python at all, each [release](../../releases) has a
+prebuilt executable for macOS, Linux and Windows. Put one next to `data/ohie`
+and run it the same way. They are about 56 MB, since each carries its own
+interpreter and compiled NumPy, SciPy and scikit-learn.
 
 ## The commands
 
@@ -56,21 +51,15 @@ PDF, PNG and SVG.
 
 ### Checking the numbers
 
-`./oregon verify` is the real test. It reads the paper's published values out of
-[`src/oregon/paper_targets.json`](src/oregon/paper_targets.json), where each one
-is recorded with the table or section it appears in, recomputes it from the
-data, and reports any value that does not round to the digits the paper shows.
-Run it after `./oregon` and it should say that every number reproduces.
+`./oregon verify` recomputes all 279 published values from
+[`src/oregon/paper_targets.json`](src/oregon/paper_targets.json) and reports
+anything that does not round to the digits the paper shows.
 
-One difference from the original pipeline is worth recording. That version wrote
-the cross-fitted nuisances to a CSV and read them back before fitting the doubly
-robust learner. The survey weight is stored as a 32-bit float in the Stata file,
-so the round trip through text truncated it at about eight significant digits.
-A difference that small changes which side of a near-tie split a few rows land
-on in a 500-tree forest, which moves the doubly robust predictions by up to
-about half a dollar. This version keeps the weights in memory at full precision
-instead, so its predictions differ from the saved CSVs by that much. Every
-value the paper prints is unaffected, and `./oregon verify` covers all of them.
+The doubly robust learner keeps the cross-fitted nuisances in memory rather than
+writing them to CSV and reading them back, as the original pipeline did. The
+survey weight is a 32-bit float, and the round trip through text truncated it
+enough to flip a few near-tie splits, so the predictions here differ from the
+saved CSVs by up to about half a dollar. No published value changes.
 
 ## What is in here
 
@@ -92,7 +81,7 @@ web/                        the scrollytelling version of the paper
 
 Every estimate adjusts for the cells the lottery was actually run within:
 survey wave crossed with the number of household members on the lottery list.
-Bigger households had better odds, so this is not optional. Standard errors
+Bigger households had better odds. Standard errors
 cluster by household throughout, with the usual CR1 correction. Each outcome
 uses its own observed sample, exactly as the original replication code does.
 
@@ -115,9 +104,8 @@ result turned out to depend on which households went where.
 The causal and instrumental forests are the original grf C++ engine, reached
 through skgrf 0.3.0. That package only ever published wheels for Python 3.7 to
 3.9 on x86_64, so on anything current it has to be compiled from source with a
-C++ toolchain. Rather than make every reader do that, the forest predictions for
-all three splits are committed under `frozen/`, and the pipeline reads them.
-Every forest number in the paper reproduces with no compiler involved.
+C++ toolchain. The predictions for all three splits are committed under
+`frozen/` instead, so every forest number reproduces with no compiler.
 
 To refit them from scratch anyway:
 
@@ -126,8 +114,7 @@ To refit them from scratch anyway:
 ```
 
 That compiles the unchanged source release in `frozen/skgrf-0.3.0.tar.gz` into
-its own environment and refits. Nothing in the C++ or the estimator code is
-touched.
+its own environment and refits.
 
 ## The website
 
@@ -137,9 +124,8 @@ It is published at
 workflow whenever anything under `web/` changes.
 
 The page reads `web/data.json`, which the pipeline writes from the same tables
-in `results/` that produce `SUMMARY.md`. The page therefore cannot show a number
-that disagrees with the paper. To preview it locally, run the pipeline once and
-then serve the folder:
+in `results/` that produce `SUMMARY.md`. To preview it, run the pipeline once
+and serve the folder:
 
 ```
 python -m http.server --directory web 8000
@@ -154,9 +140,8 @@ The four files the analysis reads are in `data/ohie/`, unmodified, with their
 SHA-256 digests matching the original archive. The reuse terms the distributor
 sets are in [`data/ohie/REUSE_TERMS.txt`](data/ohie/REUSE_TERMS.txt); in short,
 no commercial use, no attempt to identify or contact subjects, and cite the data
-in anything published from it. The other four files in the public archive, the
-emergency-department, patterns, and zero- and six-month survey files, are not
-used here and are not included; get them from the DOI above if you want them.
+in anything published from it. The other four files in the archive are not used
+here and are not included.
 
 To point the pipeline at your own copy instead:
 

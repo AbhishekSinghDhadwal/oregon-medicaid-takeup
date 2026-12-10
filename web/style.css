@@ -164,9 +164,9 @@ body {
 
 .act {
   display: grid;
-  grid-template-columns: 1fr 23rem;
-  gap: 3rem;
-  max-width: 76rem;
+  grid-template-columns: 1fr 22rem;
+  gap: 2.5rem;
+  max-width: 84rem;
   margin: 0 auto;
   padding: 0 1.5rem;
   align-items: start;
@@ -181,9 +181,9 @@ body {
   justify-content: center;
 }
 
-.fig svg { width: 100%; height: auto; max-height: 82vh; overflow: visible; }
+.fig svg { width: 100%; height: auto; max-height: 90vh; overflow: visible; }
 
-.steps { padding: 30vh 0; }
+.steps { padding: 24vh 0; }
 
 .card {
   background: #fff;
@@ -191,13 +191,13 @@ body {
   border-left: 2px solid var(--rule);
   border-radius: 2px;
   padding: 1.4rem 1.5rem;
-  margin: 0 0 42vh;
+  margin: 0 0 30vh;
   opacity: 0.45;
   transform: translateY(6px);
   transition: opacity 0.35s, transform 0.35s, border-left-color 0.35s;
 }
 
-.card:last-child { margin-bottom: 20vh; }
+.card:last-child { margin-bottom: 14vh; }
 
 .card.on {
   opacity: 1;
@@ -206,7 +206,7 @@ body {
 }
 
 .card h2 {
-  font-size: 1.16rem;
+  font-size: 1.2rem;
   font-weight: 600;
   color: var(--ink);
   margin: 0 0 0.6rem;
@@ -228,13 +228,13 @@ body {
 /* ------------------------------------------------------------- figure bits */
 
 .fig text { font-family: var(--sans); fill: var(--body); }
-.ttl { font-size: 15px; font-weight: 600; fill: var(--ink); font-family: var(--serif) !important; }
-.sub { font-size: 11.5px; fill: var(--gray); }
-.ax { font-size: 11px; fill: var(--gray); }
-.val { font-size: 11.5px; fill: var(--ink); }
-.lab { font-size: 12px; fill: var(--body); }
+.ttl { font-size: 19px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
+.sub { font-size: 13.5px; fill: var(--gray); }
+.ax { font-size: 13px; fill: var(--gray); }
+.val { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.lab { font-size: 14.5px; fill: var(--body); }
 .axis line, .axis path { stroke: var(--steel); }
-.grid line { stroke: var(--faint); }
+.axis .domain { stroke: var(--steel); }
 .zero { stroke: var(--steel); stroke-dasharray: 3 3; }
 
 /* the slider the reader drags in the last chapter */
@@ -268,20 +268,12 @@ body {
   cursor: grab;
 }
 
-.readout {
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  color: var(--ink);
-}
-
-.readout b { font-variant-numeric: tabular-nums; }
-
 /* ----------------------------------------------------------------- closing */
 
 .close {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 12vh 1.5rem 18vh;
+  padding: 9vh 1.5rem 12vh;
   border-top: 1px solid var(--rule);
 }
 

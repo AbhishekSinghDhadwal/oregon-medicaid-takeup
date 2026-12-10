@@ -2,7 +2,10 @@
 // analysis writes from the same tables that make the paper, so the page
 // cannot drift away from the published results.
 
-const FIG = { w: 760, h: 520, m: { t: 64, r: 28, b: 54, l: 160 } };
+
+const FIG = { w: 840, h: 720, m: { t: 72, r: 32, b: 62, l: 190 } };
+const T = 680;
+const EASE = d3.easeCubicOut;
 const COL = {
   ink: "#14213d", navy: "#1f4e8c", steel: "#9aa4b2",
   light: "#d3ddee", faint: "#eef1f6", gray: "#6b7280", warm: "#b4552d",
@@ -21,234 +24,325 @@ const pp = (v, places = 1) => num(v, places) + " points";
 const count = (v) => v.toLocaleString("en-US");
 const pval = (p) => (p < 0.001 ? "less than 0.001" : p.toFixed(3));
 
-function panel(host, title, subtitle) {
-  d3.select(host).selectAll("*").remove();
-  const svg = d3.select(host).append("svg")
-    .attr("viewBox", `0 0 ${FIG.w} ${FIG.h}`)
-    .attr("preserveAspectRatio", "xMidYMid meet");
-  svg.append("text").attr("class", "ttl").attr("x", 0).attr("y", 22).text(title);
-  if (subtitle) {
-    svg.append("text").attr("class", "sub").attr("x", 0).attr("y", 41)
-      .text(subtitle);
+// one svg per chapter, made once and then updated. every draw below joins its
+// marks to data and transitions them, so moving from one step to the next
+// moves the marks that are already on screen instead of replacing them.
+function surface(id, kind, title, subtitle) {
+  const host = d3.select(id);
+  let svg = host.select("svg");
+  if (svg.empty()) {
+    svg = host.append("svg")
+      .attr("viewBox", `0 0 ${FIG.w} ${FIG.h}`)
+      .attr("preserveAspectRatio", "xMidYMid meet");
+    svg.append("text").attr("class", "ttl").attr("x", 0).attr("y", 26);
+    svg.append("text").attr("class", "sub").attr("x", 0).attr("y", 48);
+    svg.append("g").attr("class", "plot");
   }
-  return svg;
+  svg.select("text.ttl").text(title);
+  svg.select("text.sub").text(subtitle || "");
+  const plot = svg.select("g.plot");
+  // a different kind of chart cannot morph into this one, so start it clean
+  if (plot.attr("data-kind") !== kind) {
+    plot.selectAll("*").remove();
+    plot.attr("data-kind", kind);
+  }
+  return plot;
 }
 
-// one horizontal estimate with its confidence interval
-function interval(g, x, y, row, colour, width = 4.5) {
-  const band = g.append("g").attr("opacity", 0);
-  band.append("line")
-    .attr("x1", x(row.low)).attr("x2", x(row.high))
-    .attr("y1", y).attr("y2", y)
-    .attr("stroke", colour).attr("stroke-width", 1.4);
-  [row.low, row.high].forEach((end) => {
-    band.append("line")
-      .attr("x1", x(end)).attr("x2", x(end))
-      .attr("y1", y - 4).attr("y2", y + 4)
-      .attr("stroke", colour).attr("stroke-width", 1.2);
-  });
-  band.append("circle")
-    .attr("cx", x(row.estimate)).attr("cy", y).attr("r", width)
-    .attr("fill", colour);
-  band.transition().duration(500).attr("opacity", 1);
-  return band;
+function tx(selection) {
+  return selection.transition().duration(T).ease(EASE);
 }
 
-function bottomAxis(svg, x, y, format, label) {
-  const axis = svg.append("g").attr("class", "axis")
-    .attr("transform", `translate(0,${y})`)
-    .call(d3.axisBottom(x).ticks(6).tickFormat(format).tickSizeOuter(0));
+function axisX(g, x, y, format, label, ticks = 6) {
+  let axis = g.select("g.axis-x");
+  if (axis.empty()) {
+    axis = g.append("g").attr("class", "axis axis-x")
+      .attr("transform", `translate(0,${y})`);
+    g.append("text").attr("class", "ax axis-x-label").attr("text-anchor", "middle");
+  }
+  tx(axis).attr("transform", `translate(0,${y})`)
+    .call(d3.axisBottom(x).ticks(ticks).tickFormat(format).tickSizeOuter(0));
   axis.selectAll("text").attr("class", "ax");
-  if (label) {
-    svg.append("text").attr("class", "ax")
-      .attr("x", (x.range()[0] + x.range()[1]) / 2).attr("y", y + 38)
-      .attr("text-anchor", "middle").text(label);
-  }
-  return axis;
+  g.select("text.axis-x-label")
+    .attr("x", (x.range()[0] + x.range()[1]) / 2)
+    .attr("y", y + 44)
+    .text(label || "");
 }
 
-function zeroLine(svg, x, top, bottom) {
-  svg.append("line").attr("class", "zero")
-    .attr("x1", x(0)).attr("x2", x(0)).attr("y1", top).attr("y2", bottom);
+function axisY(g, y, left, format, ticks = 5) {
+  let axis = g.select("g.axis-y");
+  if (axis.empty()) {
+    axis = g.append("g").attr("class", "axis axis-y")
+      .attr("transform", `translate(${left},0)`);
+  }
+  tx(axis).attr("transform", `translate(${left},0)`)
+    .call(d3.axisLeft(y).ticks(ticks).tickFormat(format));
+  axis.selectAll("text").attr("class", "ax");
+}
+
+function zeroRule(g, x1, x2, y1, y2) {
+  let line = g.select("line.zero");
+  if (line.empty()) {
+    line = g.append("line").attr("class", "zero")
+      .attr("x1", x1).attr("x2", x2).attr("y1", y1).attr("y2", y2);
+  }
+  tx(line).attr("x1", x1).attr("x2", x2).attr("y1", y1).attr("y2", y2);
+}
+
+// a row of label, estimate and interval, joined on a key so that changing the
+// data moves the existing rows and only genuinely new ones fade in
+function intervalRows(g, data, key, place) {
+  const rows = g.selectAll("g.row").data(data, key)
+    .join(
+      (enter) => {
+        const row = enter.append("g").attr("class", "row").attr("opacity", 0);
+        row.append("line").attr("class", "span");
+        row.append("line").attr("class", "cap cap-low");
+        row.append("line").attr("class", "cap cap-high");
+        row.append("circle").attr("class", "dot").attr("r", 6);
+        row.append("text").attr("class", "val").attr("text-anchor", "middle");
+        row.append("text").attr("class", "lab").attr("text-anchor", "end");
+        row.append("text").attr("class", "sub note").attr("text-anchor", "end");
+        return row;
+      },
+      (update) => update,
+      (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+    );
+  tx(rows).attr("opacity", 1);
+  rows.each(function (d) {
+    const row = d3.select(this);
+    const p = place(d);
+    tx(row.select("line.span"))
+      .attr("x1", p.low).attr("x2", p.high).attr("y1", p.y).attr("y2", p.y)
+      .attr("stroke", p.colour).attr("stroke-width", 1.5);
+    tx(row.select("line.cap-low"))
+      .attr("x1", p.low).attr("x2", p.low)
+      .attr("y1", p.y - 5).attr("y2", p.y + 5).attr("stroke", p.colour);
+    tx(row.select("line.cap-high"))
+      .attr("x1", p.high).attr("x2", p.high)
+      .attr("y1", p.y - 5).attr("y2", p.y + 5).attr("stroke", p.colour);
+    tx(row.select("circle.dot"))
+      .attr("cx", p.at).attr("cy", p.y).attr("fill", p.colour);
+    tx(row.select("text.val")).attr("x", p.at).attr("y", p.y - 16);
+    row.select("text.val").text(p.value);
+    tx(row.select("text.lab"))
+      .attr("x", p.labelX).attr("y", p.y + (p.note ? -3 : 5))
+      .attr("fill", p.labelInk || COL.ink);
+    row.select("text.lab").text(p.label);
+    tx(row.select("text.note")).attr("x", p.labelX).attr("y", p.y + 14);
+    row.select("text.note").text(p.note || "");
+  });
+  return rows;
 }
 
 // ------------------------------------------------------------- chapter one
 
 function drawList(state) {
-  const svg = panel("#fig-list", "Everyone on the 2008 lottery list",
+  const g = surface("#fig-list", "list", "Everyone on the 2008 lottery list",
     "one dot stands for fifty people");
   const total = D.samples.public_use_roster;
   const per = 50;
   const dots = Math.round(total / per);
-  const cols = 52;
-  const cell = 13;
-  const left = 36, top = 74;
-  const groups = [
-    { key: "all", n: total, colour: COL.light },
-    { key: "mailed", n: D.samples.mailed_12m_survey, colour: COL.steel },
-    { key: "returned", n: D.samples.respondents_positive_weight, colour: COL.navy },
+  const cols = 54;
+  const cell = 14;
+  const left = 40, top = 110;
+  const steps = [
+    { n: total, colour: COL.light },
+    { n: D.samples.mailed_12m_survey, colour: COL.steel },
+    { n: D.samples.respondents_positive_weight, colour: COL.navy },
   ];
-  const stage = state.stage;
-  const shown = groups[Math.min(stage, 2)];
-  svg.append("g").selectAll("circle").data(d3.range(dots)).join("circle")
-    .attr("cx", (i) => left + (i % cols) * cell)
-    .attr("cy", (i) => top + Math.floor(i / cols) * cell)
-    .attr("r", 4)
-    .attr("fill", COL.faint)
-    .transition().duration(420).delay((i) => (i % cols) * 3)
-    .attr("fill", (i) => (i < Math.round(shown.n / per) ? shown.colour : COL.faint));
+  const shown = steps[Math.min(state.stage, 2)];
+  const cut = Math.round(shown.n / per);
+
+  g.selectAll("circle.person").data(d3.range(dots)).join(
+    (enter) => enter.append("circle").attr("class", "person")
+      .attr("cx", (i) => left + (i % cols) * cell)
+      .attr("cy", (i) => top + Math.floor(i / cols) * cell)
+      .attr("r", 4.4).attr("fill", COL.faint),
+  ).transition().duration(T).ease(EASE).delay((i) => (i % cols) * 6)
+    .attr("fill", (i) => (i < cut ? shown.colour : COL.faint));
 
   const rows = Math.ceil(dots / cols);
-  let y = top + rows * cell + 34;
   const lines = [
-    [`${count(total)} people on the public use list`, COL.steel, 0],
-    [`${count(D.samples.mailed_12m_survey)} were sent the one year survey`, COL.steel, 1],
-    [`${count(D.samples.respondents_positive_weight)} sent it back and could be weighted`, COL.navy, 2],
-  ];
-  lines.forEach(([text, colour, at]) => {
-    if (stage < at) return;
-    const row = svg.append("g").attr("opacity", 0);
-    row.append("circle").attr("cx", left + 4).attr("cy", y - 4).attr("r", 4)
-      .attr("fill", at === stage ? colour : COL.light);
-    row.append("text").attr("class", "lab").attr("x", left + 18).attr("y", y)
-      .attr("fill", at === stage ? COL.ink : COL.gray).text(text);
-    row.transition().duration(400).attr("opacity", 1);
-    y += 22;
-  });
+    { key: "all", at: 0, colour: COL.steel,
+      text: `${count(total)} people on the public use list` },
+    { key: "mailed", at: 1, colour: COL.steel,
+      text: `${count(D.samples.mailed_12m_survey)} were sent the one year survey` },
+    { key: "back", at: 2, colour: COL.navy,
+      text: `${count(D.samples.respondents_positive_weight)} sent it back and could be weighted` },
+    { key: "arms", at: 2, colour: null,
+      text: `of those, ${count(D.samples.selected)} had been drawn and `
+        + `${count(D.samples.controls)} had not` },
+  ].filter((d) => d.at <= state.stage);
 
-  if (stage >= 2) {
-    const arms = svg.append("g").attr("opacity", 0);
-    arms.append("text").attr("class", "lab").attr("x", left).attr("y", y + 14)
-      .attr("fill", COL.ink)
-      .text(`${count(D.samples.selected)} of them had been drawn, `
-        + `${count(D.samples.controls)} had not`);
-    arms.transition().duration(400).attr("opacity", 1);
-  }
+  const base = top + rows * cell + 40;
+  g.selectAll("g.key").data(lines, (d) => d.key).join(
+    (enter) => {
+      const row = enter.append("g").attr("class", "key").attr("opacity", 0);
+      row.append("circle").attr("r", 4.4).attr("cx", left + 4);
+      row.append("text").attr("class", "lab").attr("x", left + 20);
+      return row;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d, i) {
+    const row = d3.select(this);
+    const y = base + i * 26;
+    tx(row).attr("opacity", 1);
+    row.select("circle")
+      .attr("fill", d.colour || "transparent")
+      .attr("opacity", d.at === state.stage ? 1 : 0.45);
+    tx(row.select("circle")).attr("cy", y - 4);
+    tx(row.select("text"))
+      .attr("y", y)
+      .attr("fill", d.at === state.stage ? COL.ink : COL.gray);
+    row.select("text").text(d.text);
+  });
 }
 
 // ------------------------------------------------------------- chapter two
 
 function drawWinning(state) {
-  const svg = panel("#fig-winning", "What winning the draw actually did",
-    "the lottery moved enrolment, and enrolment is what moved care and bills");
+  const g = surface("#fig-winning", "winning", "What winning the draw actually did",
+    "the lottery moved enrolment, and enrolment moved care and bills");
   const fs = D.first_stage;
-  const box = (x, y, w, h, label, sub, active) => {
-    const g = svg.append("g");
-    g.append("rect").attr("x", x).attr("y", y).attr("width", w).attr("height", h)
-      .attr("rx", 3)
-      .attr("fill", active ? "#fff" : COL.faint)
-      .attr("stroke", active ? COL.navy : COL.steel)
-      .attr("stroke-width", active ? 1.6 : 1);
-    g.append("text").attr("class", "lab").attr("x", x + w / 2).attr("y", y + h / 2 - 4)
-      .attr("text-anchor", "middle").attr("fill", COL.ink)
-      .style("font-weight", 600).text(label);
-    if (sub) {
-      g.append("text").attr("class", "sub").attr("x", x + w / 2)
-        .attr("y", y + h / 2 + 14).attr("text-anchor", "middle").text(sub);
-    }
-    return g;
-  };
-  const arrow = (x1, y1, x2, y2, label, active) => {
-    const g = svg.append("g").attr("opacity", active ? 1 : 0.25);
-    g.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2 - 9).attr("y2", y2)
-      .attr("stroke", active ? COL.navy : COL.steel)
-      .attr("stroke-width", active ? 1.8 : 1.2);
-    g.append("path")
-      .attr("d", `M${x2},${y2} L${x2 - 9},${y2 - 4.5} L${x2 - 9},${y2 + 4.5} Z`)
-      .attr("fill", active ? COL.navy : COL.steel);
-    if (label) {
-      g.append("text").attr("class", "val").attr("x", (x1 + x2) / 2).attr("y", y1 - 10)
-        .attr("text-anchor", "middle").attr("fill", active ? COL.ink : COL.gray)
-        .text(label);
-    }
-    return g;
-  };
-  const stage = state.stage;
-  const mid = 210;
-  box(10, mid - 32, 150, 64, "Drawn by lottery", "random", stage >= 0);
-  box(300, mid - 32, 150, 64, "Enrolled in Medicaid",
-    stage >= 1 ? `+${num(fs.estimate, 1)} points` : "not random", stage >= 1);
-  box(590, mid - 76, 160, 60, "Office visits", "in the past year", stage >= 2);
-  box(590, mid + 16, 160, 60, "Out of pocket bills", "in the past year", stage >= 2);
-  arrow(160, mid, 300, mid, stage >= 1 ? "take-up" : "", stage >= 1);
-  arrow(450, mid - 10, 590, mid - 46, "", stage >= 2);
-  arrow(450, mid + 10, 590, mid + 46, "", stage >= 2);
+  const mid = 300;
+  const boxes = [
+    { key: "draw", x: 20, y: mid - 36, w: 170, h: 72, at: 0,
+      label: "Drawn by lottery", sub: "random" },
+    { key: "enrol", x: 330, y: mid - 36, w: 180, h: 72, at: 1,
+      label: "Enrolled in Medicaid",
+      sub: state.stage >= 1 ? `+${num(fs.estimate, 1)} points` : "not random" },
+    { key: "visits", x: 650, y: mid - 86, w: 170, h: 64, at: 2,
+      label: "Office visits", sub: "in the past year" },
+    { key: "bills", x: 650, y: mid + 22, w: 170, h: 64, at: 2,
+      label: "Out of pocket bills", sub: "in the past year" },
+  ];
 
-  if (stage >= 1) {
-    svg.append("text").attr("class", "sub").attr("x", 300).attr("y", mid + 64)
-      .text(`${num(fs.estimate, 2)} points, give or take ${num(fs.se, 2)}`);
-  }
-  if (stage >= 2) {
-    const note = svg.append("g").attr("opacity", 0);
-    note.append("text").attr("class", "lab").attr("x", 10).attr("y", 400)
-      .attr("fill", COL.ink).style("font-weight", 600)
-      .text("Two ways to read any result");
-    [
-      "per person who was offered the chance to apply",
-      "per person who actually ended up enrolled",
-    ].forEach((text, i) => {
-      note.append("text").attr("class", "sub").attr("x", 10).attr("y", 424 + i * 20)
-        .text(`• ${text}`);
-    });
-    note.append("text").attr("class", "sub").attr("x", 10).attr("y", 478)
-      .text("the second is the first divided by take-up, so it is always the larger of the two");
-    note.transition().duration(450).attr("opacity", 1);
-  }
+  g.selectAll("g.box").data(boxes, (d) => d.key).join(
+    (enter) => {
+      const box = enter.append("g").attr("class", "box").attr("opacity", 0);
+      box.append("rect").attr("rx", 3);
+      box.append("text").attr("class", "lab").attr("text-anchor", "middle")
+        .style("font-weight", 600);
+      box.append("text").attr("class", "sub").attr("text-anchor", "middle");
+      return box;
+    },
+  ).each(function (d) {
+    const box = d3.select(this);
+    const live = state.stage >= d.at;
+    tx(box).attr("opacity", live ? 1 : 0.3);
+    box.select("rect")
+      .attr("x", d.x).attr("y", d.y).attr("width", d.w).attr("height", d.h);
+    tx(box.select("rect"))
+      .attr("fill", live ? "#fff" : COL.faint)
+      .attr("stroke", live ? COL.navy : COL.steel)
+      .attr("stroke-width", live ? 1.6 : 1);
+    box.select("text.lab")
+      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 - 4).text(d.label);
+    box.select("text.sub")
+      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 + 16).text(d.sub);
+  });
+
+  const arrows = [
+    { key: "take", x1: 190, y1: mid, x2: 330, y2: mid, at: 1,
+      label: state.stage >= 1 ? "take-up" : "" },
+    { key: "up", x1: 510, y1: mid - 12, x2: 650, y2: mid - 54, at: 2, label: "" },
+    { key: "down", x1: 510, y1: mid + 12, x2: 650, y2: mid + 54, at: 2, label: "" },
+  ];
+  g.selectAll("g.arrow").data(arrows, (d) => d.key).join(
+    (enter) => {
+      const arrow = enter.append("g").attr("class", "arrow").attr("opacity", 0);
+      arrow.append("line");
+      arrow.append("path");
+      arrow.append("text").attr("class", "val").attr("text-anchor", "middle");
+      return arrow;
+    },
+  ).each(function (d) {
+    const arrow = d3.select(this);
+    const live = state.stage >= d.at;
+    tx(arrow).attr("opacity", live ? 1 : 0.25);
+    arrow.select("line")
+      .attr("x1", d.x1).attr("y1", d.y1).attr("x2", d.x2 - 10).attr("y2", d.y2);
+    tx(arrow.select("line"))
+      .attr("stroke", live ? COL.navy : COL.steel)
+      .attr("stroke-width", live ? 1.8 : 1.2);
+    arrow.select("path")
+      .attr("d", `M${d.x2},${d.y2} L${d.x2 - 10},${d.y2 - 5} L${d.x2 - 10},${d.y2 + 5} Z`);
+    tx(arrow.select("path")).attr("fill", live ? COL.navy : COL.steel);
+    arrow.select("text")
+      .attr("x", (d.x1 + d.x2) / 2).attr("y", d.y1 - 12)
+      .attr("fill", live ? COL.ink : COL.gray).text(d.label);
+  });
+
+  const notes = state.stage >= 2
+    ? ["Two ways to read any result",
+      "• per person who was offered the chance to apply",
+      "• per person who actually ended up enrolled",
+      "the second is the first divided by take-up, so it is always larger"]
+    : state.stage >= 1
+      ? [`${num(fs.estimate, 2)} points, give or take ${num(fs.se, 2)}`]
+      : [];
+  g.selectAll("text.note").data(notes, (d) => d).join(
+    (enter) => enter.append("text").attr("class", "note").attr("opacity", 0)
+      .attr("x", 20).text((d) => d),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d, i) {
+    const text = d3.select(this);
+    const head = state.stage >= 2 && i === 0;
+    text.attr("class", head ? "note lab" : "note sub")
+      .style("font-weight", head ? 600 : null)
+      .attr("fill", head ? COL.ink : null);
+    tx(text).attr("opacity", 1)
+      .attr("y", state.stage >= 2 ? 530 + i * 28 : mid + 80);
+  });
 }
 
 // ----------------------------------------------------------- chapter three
 
 function drawAverage(state) {
   const which = state.perEnrollee ? "iv" : "itt";
-  const title = state.perEnrollee
-    ? "Per person who ended up enrolled"
-    : "Per person offered the chance to apply";
-  const svg = panel("#fig-average", title,
+  const g = surface("#fig-average", "average",
+    state.perEnrollee ? "Per person who ended up enrolled"
+      : "Per person offered the chance to apply",
     "dot is the estimate, line is the 95 per cent interval");
-  const visible = D.average.filter((r) => state.rows.includes(r.outcome));
   const spending = state.unit === "dollars";
-  const rows = visible.filter((r) =>
-    (spending ? r.unit === "dollars" : r.unit !== "dollars"));
+  const rows = D.average.filter((r) => state.rows.includes(r.outcome)
+    && (spending ? r.unit === "dollars" : r.unit !== "dollars"));
   if (!rows.length) return;
 
   const values = rows.flatMap((r) => [r[which].low, r[which].high, 0]);
-  const pad = (d3.max(values) - d3.min(values)) * 0.12;
+  const pad = (d3.max(values) - d3.min(values)) * 0.14;
   const x = d3.scaleLinear()
     .domain([d3.min(values) - pad, d3.max(values) + pad])
     .range([FIG.m.l, FIG.w - FIG.m.r]);
   const y = d3.scalePoint()
     .domain(rows.map((r) => r.outcome))
-    .range([90, Math.min(90 + rows.length * 72, FIG.h - 110)])
+    .range([160, Math.min(160 + rows.length * 96, FIG.h - 150)])
     .padding(0.6);
 
-  zeroLine(svg, x, 76, y.range()[1] + 30);
-  bottomAxis(svg, x, y.range()[1] + 50,
+  zeroRule(g, x(0), x(0), 120, y.range()[1] + 40);
+  axisX(g, x, y.range()[1] + 62,
     spending ? ((v) => money(v)) : ((v) => num(v, v % 1 ? 2 : 0)),
     rows[0].unit === "points" ? "change in percentage points"
       : spending ? "change in dollars over twelve months"
         : "change in visits over six months");
 
-  rows.forEach((r) => {
-    const at = y(r.outcome);
-    svg.append("text").attr("class", "lab").attr("x", FIG.m.l - 14).attr("y", at - 5)
-      .attr("text-anchor", "end").attr("fill", COL.ink).text(r.label);
-    svg.append("text").attr("class", "sub").attr("x", FIG.m.l - 14).attr("y", at + 11)
-      .attr("text-anchor", "end")
-      .text(`control group ${spending ? money(r.control_mean)
-        : r.unit === "points" ? num(r.control_mean, 1) + " per 100" : num(r.control_mean)}`);
-    interval(svg, x, at, r[which], COL.navy);
-    svg.append("text").attr("class", "val")
-      .attr("x", x(r[which].estimate))
-      .attr("y", at - 14).attr("text-anchor", "middle")
-      .text(spending ? money(r[which].estimate) : num(r[which].estimate));
-  });
+  intervalRows(g, rows, (r) => r.outcome, (r) => ({
+    y: y(r.outcome),
+    at: x(r[which].estimate), low: x(r[which].low), high: x(r[which].high),
+    colour: COL.navy, label: r.label, labelX: FIG.m.l - 16,
+    note: `control group ${spending ? money(r.control_mean)
+      : r.unit === "points" ? num(r.control_mean, 1) + " per 100"
+        : num(r.control_mean)}`,
+    value: spending ? money(r[which].estimate) : num(r[which].estimate),
+  }));
 }
 
 // ------------------------------------------------------------ chapter four
 
 function drawSnap(state) {
-  const svg = panel("#fig-snap", "People already on food assistance, and everyone else",
-    "office visits over six months");
   const get = (outcome, estimand, group) =>
     D.snap.find((r) => r.outcome === outcome && r.estimand === estimand
       && r.group === group);
@@ -256,77 +350,120 @@ function drawSnap(state) {
     { group: "no_prior_SNAP", label: "No prior SNAP", colour: COL.steel },
     { group: "prior_SNAP", label: "Prior SNAP", colour: COL.navy },
   ];
-  const stage = state.stage;
 
-  if (stage === 0) {
+  if (state.stage === 0) {
+    const g = surface("#fig-snap", "snap-rows",
+      "People already on food assistance, and everyone else",
+      "office visits over six months");
     const rows = arms.map((a) => ({ ...a, ...get("doc_num_mod_12m", "ITT", a.group) }));
     const x = d3.scaleLinear().domain([-0.05, 0.62]).range([FIG.m.l, FIG.w - FIG.m.r]);
-    const y = d3.scalePoint().domain(arms.map((a) => a.group)).range([150, 290]).padding(0.5);
-    zeroLine(svg, x, 120, 330);
-    bottomAxis(svg, x, 350, (v) => num(v, 1), "extra visits per person offered the chance");
-    rows.forEach((r) => {
-      svg.append("text").attr("class", "lab").attr("x", FIG.m.l - 14).attr("y", y(r.group) + 4)
-        .attr("text-anchor", "end").attr("fill", COL.ink).text(r.label);
-      interval(svg, x, y(r.group), r, r.colour);
-      svg.append("text").attr("class", "val").attr("x", x(r.estimate)).attr("y", y(r.group) - 14)
-        .attr("text-anchor", "middle").text(num(r.estimate));
-    });
-    svg.append("text").attr("class", "sub").attr("x", FIG.m.l).attr("y", 420)
-      .text(`the two differ by a factor of about ${num(
-        get("doc_num_mod_12m", "ITT", "prior_SNAP").estimate
-        / get("doc_num_mod_12m", "ITT", "no_prior_SNAP").estimate, 1)}`);
+    const y = d3.scalePoint().domain(arms.map((a) => a.group))
+      .range([250, 430]).padding(0.5);
+    zeroRule(g, x(0), x(0), 200, 480);
+    axisX(g, x, 500, (v) => num(v, 1), "extra visits per person offered the chance");
+    intervalRows(g, rows, (r) => r.group, (r) => ({
+      y: y(r.group), at: x(r.estimate), low: x(r.low), high: x(r.high),
+      colour: r.colour, label: r.label, labelX: FIG.m.l - 16,
+      value: num(r.estimate),
+    }));
+    const ratio = get("doc_num_mod_12m", "ITT", "prior_SNAP").estimate
+      / get("doc_num_mod_12m", "ITT", "no_prior_SNAP").estimate;
+    g.selectAll("text.closing").data([ratio]).join(
+      (enter) => enter.append("text").attr("class", "closing sub")
+        .attr("x", FIG.m.l).attr("y", 590),
+    ).text(`the two differ by a factor of about ${num(ratio, 1)}`);
     return;
   }
 
-  // the response splits into take-up times effect per enrolled person
-  const cols = [
+  const g = surface("#fig-snap", "snap-bars",
+    "People already on food assistance, and everyone else",
+    "a response is take-up multiplied by the effect on each person who enrols");
+  const columns = [
     { key: "response", label: "Visits per person offered", estimand: "ITT",
-      outcome: "doc_num_mod_12m", format: (v) => num(v), max: 0.62 },
+      max: 0.62, format: (v) => num(v) },
     { key: "takeup", label: "Share who enrolled", estimand: "FS",
-      outcome: "doc_num_mod_12m", format: (v) => num(v, 1) + " pts", max: 44 },
+      max: 44, format: (v) => num(v, 1) + " pts" },
     { key: "effect", label: "Visits per person enrolled", estimand: "IV",
-      outcome: "doc_num_mod_12m", format: (v) => num(v), max: 1.9 },
-  ];
-  const panelWidth = 190;
-  cols.forEach((col, i) => {
-    if (stage < 2 && col.key === "effect") return;
-    const left = 60 + i * (panelWidth + 20);
-    const x = d3.scaleLinear().domain([0, col.max]).range([0, panelWidth - 50]);
-    svg.append("text").attr("class", "sub").attr("x", left).attr("y", 90)
-      .text(col.label);
-    arms.forEach((a, j) => {
-      const row = get(col.outcome, col.estimand, a.group);
-      if (!row) return;
-      const top = 120 + j * 92;
-      svg.append("rect").attr("x", left).attr("y", top).attr("height", 26)
-        .attr("fill", a.colour).attr("width", 0)
-        .transition().duration(600).attr("width", Math.max(x(row.estimate), 1));
-      svg.append("text").attr("class", "val").attr("x", left).attr("y", top - 7)
-        .text(col.format(row.estimate));
-      svg.append("text").attr("class", "sub").attr("x", left).attr("y", top + 42)
-        .text(a.label);
+      max: 1.9, format: (v) => num(v) },
+  ].filter((c) => state.stage >= 2 || c.key !== "effect");
+
+  const panelWidth = 210;
+  const bars = [];
+  columns.forEach((col, i) => {
+    arms.forEach((arm, j) => {
+      const row = get("doc_num_mod_12m", col.estimand, arm.group);
+      if (row) {
+        bars.push({ key: `${col.key}-${arm.group}`, col, arm, row,
+          left: 70 + i * (panelWidth + 26), top: 200 + j * 176 });
+      }
     });
-    if (i < cols.length - 1 && stage >= 2) {
-      svg.append("text").attr("class", "ttl").attr("x", left + panelWidth - 34)
-        .attr("y", 190).attr("text-anchor", "middle").attr("fill", COL.gray)
-        .text(i === 0 ? "=" : "×");
-    }
   });
 
-  if (stage >= 2) {
-    const tests = [
-      ["take-up gap", D.snap_tests.doc_num_mod_12m_ITT.holm, true],
-      ["gap per enrolled person", D.snap_tests.doc_num_mod_12m_IV.p, false],
-    ];
-    svg.append("text").attr("class", "lab").attr("x", 60).attr("y", 380)
-      .attr("fill", COL.ink).style("font-weight", 600)
-      .text("How sure can we be about each gap");
-    tests.forEach(([label, p, sharp], i) => {
-      svg.append("text").attr("class", "sub").attr("x", 60).attr("y", 406 + i * 22)
-        .attr("fill", sharp ? COL.ink : COL.gray)
-        .text(`${label}: p = ${pval(p)}${sharp ? "" : ", which is no evidence of a gap"}`);
-    });
-  }
+  g.selectAll("g.head").data(columns, (d) => d.key).join(
+    (enter) => enter.append("text").attr("class", "head sub").attr("opacity", 0)
+      .attr("y", 152),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d, i) {
+    tx(d3.select(this)).attr("opacity", 1).attr("x", 70 + i * (panelWidth + 26));
+    d3.select(this).text(d.label);
+  });
+
+  g.selectAll("g.bar").data(bars, (d) => d.key).join(
+    (enter) => {
+      const bar = enter.append("g").attr("class", "bar").attr("opacity", 0);
+      bar.append("rect").attr("height", 46).attr("width", 0);
+      bar.append("text").attr("class", "val");
+      bar.append("text").attr("class", "sub arm");
+      return bar;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d) {
+    const bar = d3.select(this);
+    const x = d3.scaleLinear().domain([0, d.col.max]).range([0, panelWidth - 56]);
+    tx(bar).attr("opacity", 1);
+    tx(bar.select("rect"))
+      .attr("x", d.left).attr("y", d.top)
+      .attr("width", Math.max(x(d.row.estimate), 1))
+      .attr("fill", d.arm.colour);
+    tx(bar.select("text.val")).attr("x", d.left).attr("y", d.top - 12);
+    bar.select("text.val").text(d.col.format(d.row.estimate));
+    tx(bar.select("text.arm")).attr("x", d.left).attr("y", d.top + 68);
+    bar.select("text.arm").text(d.arm.label);
+  });
+
+  const signs = state.stage >= 2
+    ? [{ key: "eq", at: 70 + panelWidth - 18, text: "=" },
+      { key: "times", at: 70 + (panelWidth + 26) + panelWidth - 18, text: "×" }]
+    : [];
+  g.selectAll("text.sign").data(signs, (d) => d.key).join(
+    (enter) => enter.append("text").attr("class", "sign ttl").attr("opacity", 0)
+      .attr("text-anchor", "middle").attr("fill", COL.gray).attr("y", 318),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d) {
+    tx(d3.select(this)).attr("opacity", 1).attr("x", d.at);
+    d3.select(this).text(d.text);
+  });
+
+  const tests = state.stage >= 2 ? [
+    { key: "a", sharp: true,
+      text: `take-up gap: p = ${pval(D.snap_tests.doc_num_mod_12m_ITT.holm)}` },
+    { key: "b", sharp: false,
+      text: `gap per enrolled person: p = `
+        + `${pval(D.snap_tests.doc_num_mod_12m_IV.p)}, which is no evidence of a gap` },
+  ] : [];
+  g.selectAll("text.test").data(tests, (d) => d.key).join(
+    (enter) => enter.append("text").attr("class", "test sub").attr("opacity", 0)
+      .attr("x", 70),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d, i) {
+    tx(d3.select(this)).attr("opacity", 1).attr("y", 580 + i * 28)
+      .attr("fill", d.sharp ? COL.ink : COL.gray);
+    d3.select(this).text(d.text);
+  });
 }
 
 // ------------------------------------------------------------ chapter five
@@ -340,243 +477,308 @@ const METHOD_LABEL = {
 function drawMachine(state) {
   const outcome = state.outcome || "doc";
   const spending = outcome === "oop";
-  const svg = panel("#fig-machine",
+  const g = surface("#fig-machine", "machine",
     spending ? "Sorted by predicted spending effect"
       : "Sorted by predicted visit effect",
     "each method ranks the held out half, then we measure the real effect in each quarter");
   const methods = state.methods;
-  const rows = D.gates.filter((r) => r.outcome === outcome && methods.includes(r.method));
-  if (!rows.length) return;
-  const values = rows.flatMap((r) => [r.low, r.high, 0]);
-  const y = d3.scaleLinear()
-    .domain([d3.min(values), d3.max(values)]).nice()
-    .range([FIG.h - 120, 86]);
-  const width = (FIG.w - 70) / methods.length;
+  const points = D.gates.filter((r) => r.outcome === outcome
+    && methods.includes(r.method));
+  if (!points.length) return;
 
-  methods.forEach((method, i) => {
-    const left = 54 + i * width;
-    const x = d3.scalePoint().domain([1, 2, 3, 4])
-      .range([left + 22, left + width - 40]).padding(0.4);
-    const own = rows.filter((r) => r.method === method);
-    const split = D.learner.find((r) => r.outcome === outcome
-      && r.method === method && r.split === "A");
+  const values = points.flatMap((r) => [r.low, r.high, 0]);
+  const y = d3.scaleLinear().domain(d3.extent(values)).nice()
+    .range([FIG.h - 128, 104]);
+  const width = (FIG.w - 86) / methods.length;
+  const at = (method, quartile) => {
+    const i = methods.indexOf(method);
+    const left = 70 + i * width;
+    return left + 30 + ((quartile - 1) / 3) * (width - 86);
+  };
 
-    svg.append("text").attr("class", "sub").attr("x", left).attr("y", 72)
-      .attr("fill", COL.ink).text(METHOD_LABEL[method]);
-    svg.append("line").attr("class", "zero")
-      .attr("x1", left).attr("x2", left + width - 30)
+  axisY(g, y, 64, spending ? ((v) => money(v)) : ((v) => num(v, 1)));
+
+  const frames = methods.map((method) => ({
+    method,
+    split: D.learner.find((r) => r.outcome === outcome && r.method === method
+      && r.split === "A"),
+    left: 70 + methods.indexOf(method) * width,
+  }));
+
+  g.selectAll("g.frame").data(frames, (d) => d.method).join(
+    (enter) => {
+      const frame = enter.append("g").attr("class", "frame").attr("opacity", 0);
+      frame.append("text").attr("class", "sub name").attr("fill", COL.ink);
+      frame.append("line").attr("class", "zero");
+      frame.append("text").attr("class", "ax axis-note").attr("text-anchor", "middle");
+      frame.append("text").attr("class", "sub pval");
+      frame.append("text").attr("class", "sub gap");
+      return frame;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d) {
+    const frame = d3.select(this);
+    tx(frame).attr("opacity", 1);
+    tx(frame.select("text.name")).attr("x", d.left).attr("y", 90);
+    frame.select("text.name").text(METHOD_LABEL[d.method]);
+    tx(frame.select("line.zero"))
+      .attr("x1", d.left).attr("x2", d.left + width - 40)
       .attr("y1", y(0)).attr("y2", y(0));
-
-    const line = d3.line().x((r) => x(r.quartile)).y((r) => y(r.estimate));
-    svg.append("path").datum(own.slice().sort((a, b) => a.quartile - b.quartile))
-      .attr("fill", "none").attr("stroke", COL.light).attr("stroke-width", 1.4)
-      .attr("d", line);
-    own.forEach((r) => {
-      const at = x(r.quartile);
-      svg.append("line").attr("x1", at).attr("x2", at)
-        .attr("y1", y(r.low)).attr("y2", y(r.high))
-        .attr("stroke", COL.steel).attr("stroke-width", 1.2);
-      svg.append("circle").attr("cx", at).attr("cy", y(r.estimate)).attr("r", 4)
-        .attr("fill", COL.navy);
-      svg.append("text").attr("class", "ax").attr("x", at).attr("y", FIG.h - 96)
-        .attr("text-anchor", "middle").text(r.quartile);
-    });
-    svg.append("text").attr("class", "ax").attr("x", left + (width - 30) / 2)
-      .attr("y", FIG.h - 74).attr("text-anchor", "middle")
-      .text("quarter of predicted effect");
-    if (split) {
-      svg.append("text").attr("class", "sub").attr("x", left).attr("y", FIG.h - 40)
-        .attr("fill", split.holm < 0.05 ? COL.ink : COL.gray)
-        .text(`adjusted p = ${split.holm.toFixed(3)}`);
-      svg.append("text").attr("class", "sub").attr("x", left).attr("y", FIG.h - 22)
-        .text(`top minus bottom ${spending ? money(split.gap) : num(split.gap)}`);
-    }
+    tx(frame.select("text.axis-note"))
+      .attr("x", d.left + (width - 40) / 2).attr("y", FIG.h - 78);
+    frame.select("text.axis-note").text("quarter of predicted effect");
+    tx(frame.select("text.pval")).attr("x", d.left).attr("y", FIG.h - 44)
+      .attr("fill", d.split && d.split.holm < 0.05 ? COL.ink : COL.gray);
+    frame.select("text.pval")
+      .text(d.split ? `adjusted p = ${d.split.holm.toFixed(3)}` : "");
+    tx(frame.select("text.gap")).attr("x", d.left).attr("y", FIG.h - 22);
+    frame.select("text.gap").text(d.split
+      ? `top minus bottom ${spending ? money(d.split.gap) : num(d.split.gap)}` : "");
   });
 
-  const axis = svg.append("g").attr("class", "axis")
-    .attr("transform", "translate(50,0)")
-    .call(d3.axisLeft(y).ticks(5)
-      .tickFormat(spending ? ((v) => money(v)) : ((v) => num(v, 1))));
-  axis.selectAll("text").attr("class", "ax");
+  const paths = methods.map((method) => ({
+    method,
+    line: points.filter((r) => r.method === method)
+      .sort((a, b) => a.quartile - b.quartile),
+  }));
+  const line = d3.line().x((r) => at(r.method, r.quartile)).y((r) => y(r.estimate));
+  g.selectAll("path.trend").data(paths, (d) => d.method).join(
+    (enter) => enter.append("path").attr("class", "trend").attr("opacity", 0)
+      .attr("fill", "none").attr("stroke", COL.light).attr("stroke-width", 1.6),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d) {
+    tx(d3.select(this)).attr("opacity", 1).attr("d", line(d.line));
+  });
+
+  g.selectAll("g.gate").data(points, (r) => `${r.method}-${r.quartile}`).join(
+    (enter) => {
+      const gate = enter.append("g").attr("class", "gate").attr("opacity", 0);
+      gate.append("line");
+      gate.append("circle").attr("r", 5);
+      gate.append("text").attr("class", "ax").attr("text-anchor", "middle");
+      return gate;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (r) {
+    const gate = d3.select(this);
+    const px = at(r.method, r.quartile);
+    tx(gate).attr("opacity", 1);
+    tx(gate.select("line"))
+      .attr("x1", px).attr("x2", px).attr("y1", y(r.low)).attr("y2", y(r.high))
+      .attr("stroke", COL.steel).attr("stroke-width", 1.4);
+    tx(gate.select("circle")).attr("cx", px).attr("cy", y(r.estimate))
+      .attr("fill", COL.navy);
+    tx(gate.select("text")).attr("x", px).attr("y", FIG.h - 100);
+    gate.select("text").text(r.quartile);
+  });
 }
 
 // ------------------------------------------------------------- chapter six
 
 function drawSplits(state) {
-  const svg = panel("#fig-splits", "The same method, three different coin flips",
+  const g = surface("#fig-splits", "splits",
+    "The same method, three different coin flips",
     "top quarter minus bottom quarter, office visits, linear interaction model");
-  const rows = D.learner
+  const all = D.learner
     .filter((r) => r.outcome === "doc" && r.method === "interaction")
-    .sort((a, b) => a.split.localeCompare(b.split))
-    .slice(0, state.shown);
-  const all = D.learner.filter((r) => r.outcome === "doc" && r.method === "interaction");
+    .sort((a, b) => a.split.localeCompare(b.split));
+  const rows = all.slice(0, state.shown);
   const values = all.flatMap((r) => [r.gap_low, r.gap_high, 0]);
   const x = d3.scaleLinear().domain(d3.extent(values)).nice()
     .range([FIG.m.l, FIG.w - FIG.m.r]);
-  const y = d3.scalePoint().domain(["A", "B", "C"]).range([140, 320]).padding(0.6);
-  zeroLine(svg, x, 110, 350);
-  bottomAxis(svg, x, 370, (v) => num(v, 1), "difference in visits");
+  const y = d3.scalePoint().domain(["A", "B", "C"]).range([230, 460]).padding(0.6);
   const names = { A: "First split", B: "Second split", C: "Third split" };
-  rows.forEach((r) => {
-    const at = y(r.split);
-    svg.append("text").attr("class", "lab").attr("x", FIG.m.l - 14).attr("y", at + 4)
-      .attr("text-anchor", "end").attr("fill", COL.ink).text(names[r.split]);
-    interval(svg, x, at,
-      { estimate: r.gap, low: r.gap_low, high: r.gap_high },
-      r.holm < 0.05 ? COL.navy : COL.steel);
-    svg.append("text").attr("class", "val").attr("x", x(r.gap)).attr("y", at - 14)
-      .attr("text-anchor", "middle").text(num(r.gap));
-    svg.append("text").attr("class", "sub").attr("x", FIG.m.l - 14).attr("y", at + 22)
-      .attr("text-anchor", "end")
-      .attr("fill", r.holm < 0.05 ? COL.ink : COL.gray)
-      .text(`adjusted p = ${r.holm.toFixed(3)}`);
-  });
-  if (state.shown === 3) {
-    svg.append("text").attr("class", "sub").attr("x", FIG.m.l).attr("y", 440)
-      .text("the households are the same, only the half we train on changes");
-  }
+
+  zeroRule(g, x(0), x(0), 180, 510);
+  axisX(g, x, 530, (v) => num(v, 1), "difference in visits");
+  intervalRows(g, rows, (r) => r.split, (r) => ({
+    y: y(r.split), at: x(r.gap), low: x(r.gap_low), high: x(r.gap_high),
+    colour: r.holm < 0.05 ? COL.navy : COL.steel,
+    label: names[r.split], labelX: FIG.m.l - 16,
+    labelInk: COL.ink,
+    note: `adjusted p = ${r.holm.toFixed(3)}`,
+    value: num(r.gap),
+  }));
+
+  const closing = state.shown === 3
+    ? ["the households are the same, only the half we train on changes"] : [];
+  g.selectAll("text.closing").data(closing, (d) => d).join(
+    (enter) => enter.append("text").attr("class", "closing sub").attr("opacity", 0)
+      .attr("x", FIG.m.l).attr("y", 614).text((d) => d),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).call((s) => tx(s).attr("opacity", 1));
 }
 
 // ----------------------------------------------------------- chapter seven
 
 function drawPower(state) {
-  const svg = panel("#fig-power",
+  const g = surface("#fig-power", "power",
     "How often the method finds an effect gap that really is there",
     "a thousand simulations on the real lottery, real households and real take-up");
   const rows = D.power.filter((r) => state.forms.includes(r.form));
   const x = d3.scaleBand()
-    .domain(rows.map((r) => `${r.form}-${r.sd}`))
-    .range([FIG.m.l - 60, FIG.w - FIG.m.r]).padding(0.45);
-  const y = d3.scaleLinear().domain([0, 100]).range([FIG.h - 110, 90]);
-  const axis = svg.append("g").attr("class", "axis")
-    .attr("transform", `translate(${FIG.m.l - 76},0)`)
-    .call(d3.axisLeft(y).ticks(5).tickFormat((v) => v + "%"));
-  axis.selectAll("text").attr("class", "ax");
-  svg.append("line").attr("class", "zero")
-    .attr("x1", FIG.m.l - 76).attr("x2", FIG.w - FIG.m.r)
-    .attr("y1", y(5)).attr("y2", y(5));
-  // the bars reach across the five per cent line, so the note for it sits
-  // up by the title with its own dash rather than on the line itself
-  const key = svg.append("g").attr("transform", `translate(${FIG.m.l - 76},72)`);
-  key.append("line").attr("x1", 0).attr("x2", 18).attr("class", "zero");
-  key.append("text").attr("class", "sub").attr("x", 26).attr("y", 4)
-    .text("5 per cent, what the test finds when there is nothing to find");
-
+    .domain(D.power.map((r) => `${r.form}-${r.sd}`))
+    .range([110, FIG.w - FIG.m.r]).padding(0.42);
+  const y = d3.scaleLinear().domain([0, 100]).range([FIG.h - 128, 116]);
   const names = { constant: "no real gap", linear: "straight line", nonlinear: "curved" };
-  rows.forEach((r) => {
+
+  axisY(g, y, 96, (v) => v + "%");
+  zeroRule(g, 96, FIG.w - FIG.m.r, y(5), y(5));
+
+  g.selectAll("g.legend").data([0]).join(
+    (enter) => {
+      const key = enter.append("g").attr("class", "legend")
+        .attr("transform", "translate(96,92)");
+      key.append("line").attr("class", "zero").attr("x1", 0).attr("x2", 20);
+      key.append("text").attr("class", "sub").attr("x", 28).attr("y", 4)
+        .text("5 per cent, what the test finds when there is nothing to find");
+      return key;
+    },
+  );
+
+  g.selectAll("g.col").data(rows, (r) => `${r.form}-${r.sd}`).join(
+    (enter) => {
+      const col = enter.append("g").attr("class", "col").attr("opacity", 0);
+      col.append("rect").attr("y", y(0)).attr("height", 0);
+      col.append("text").attr("class", "val").attr("text-anchor", "middle");
+      col.append("text").attr("class", "ax size").attr("text-anchor", "middle");
+      col.append("text").attr("class", "sub shape").attr("text-anchor", "middle");
+      return col;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (r) {
+    const col = d3.select(this);
     const key = `${r.form}-${r.sd}`;
-    svg.append("rect").attr("x", x(key)).attr("width", x.bandwidth())
-      .attr("y", y(0)).attr("height", 0)
-      .attr("fill", r.sd === 0 ? COL.steel : COL.navy)
-      .transition().duration(600)
-      .attr("y", y(r.rejection)).attr("height", y(0) - y(r.rejection));
-    svg.append("text").attr("class", "val")
-      .attr("x", x(key) + x.bandwidth() / 2).attr("y", y(r.rejection) - 9)
-      .attr("text-anchor", "middle").text(num(r.rejection, 1) + "%");
-    svg.append("text").attr("class", "ax")
-      .attr("x", x(key) + x.bandwidth() / 2).attr("y", FIG.h - 88)
-      .attr("text-anchor", "middle")
-      .text(r.sd === 0 ? "none" : `${num(r.sd, 2)} SD`);
-    svg.append("text").attr("class", "sub")
-      .attr("x", x(key) + x.bandwidth() / 2).attr("y", FIG.h - 70)
-      .attr("text-anchor", "middle").text(names[r.form]);
+    const centre = x(key) + x.bandwidth() / 2;
+    tx(col).attr("opacity", 1);
+    tx(col.select("rect"))
+      .attr("x", x(key)).attr("width", x.bandwidth())
+      .attr("y", y(r.rejection)).attr("height", y(0) - y(r.rejection))
+      .attr("fill", r.sd === 0 ? COL.steel : COL.navy);
+    tx(col.select("text.val")).attr("x", centre).attr("y", y(r.rejection) - 11);
+    col.select("text.val").text(num(r.rejection, 1) + "%");
+    tx(col.select("text.size")).attr("x", centre).attr("y", FIG.h - 100);
+    col.select("text.size").text(r.sd === 0 ? "none" : `${num(r.sd, 2)} SD`);
+    tx(col.select("text.shape")).attr("x", centre).attr("y", FIG.h - 78);
+    col.select("text.shape").text(names[r.form]);
   });
-  svg.append("text").attr("class", "ax")
-    .attr("x", (FIG.m.l - 76 + FIG.w - FIG.m.r) / 2).attr("y", FIG.h - 36)
-    .attr("text-anchor", "middle")
-    .text("size of the effect gap we planted in the data");
+
+  g.selectAll("text.axis-x-label").data([0]).join(
+    (enter) => enter.append("text").attr("class", "ax axis-x-label")
+      .attr("text-anchor", "middle")
+      .attr("x", (110 + FIG.w - FIG.m.r) / 2).attr("y", FIG.h - 40)
+      .text("size of the effect gap we planted in the data"),
+  );
 }
 
 // ----------------------------------------------------------- chapter eight
 
 function drawMissing(state) {
   if (state.view === "coding") {
-    const svg = panel("#fig-missing", "Four ways to handle the blank answers",
+    const g = surface("#fig-missing", "coding", "Four ways to handle the blank answers",
       "change in out of pocket spending per person offered the chance");
     const rows = D.coding;
     const values = rows.flatMap((r) => [r.low, r.high, 0]);
     const x = d3.scaleLinear().domain(d3.extent(values)).nice()
-      .range([FIG.m.l + 70, FIG.w - FIG.m.r]);
+      .range([FIG.m.l + 80, FIG.w - FIG.m.r]);
     const y = d3.scalePoint().domain(rows.map((r) => r.rule))
-      .range([130, 330]).padding(0.6);
-    zeroLine(svg, x, 100, 360);
-    bottomAxis(svg, x, 380, (v) => money(v), "change in dollars");
-    rows.forEach((r, i) => {
-      const at = y(r.rule);
-      svg.append("text").attr("class", "lab").attr("x", FIG.m.l + 56).attr("y", at + 4)
-        .attr("text-anchor", "end").attr("fill", i === 0 ? COL.ink : COL.gray)
-        .text(r.rule);
-      interval(svg, x, at, r, i === 0 ? COL.navy : COL.steel);
-      svg.append("text").attr("class", "val").attr("x", x(r.estimate)).attr("y", at - 14)
-        .attr("text-anchor", "middle").text(money(r.estimate));
-    });
-    svg.append("text").attr("class", "sub").attr("x", FIG.m.l + 56).attr("y", 440)
-      .text("all four keep the saving, and all four keep a wide interval");
+      .range([210, 490]).padding(0.6);
+    zeroRule(g, x(0), x(0), 170, 525);
+    axisX(g, x, 545, (v) => money(v), "change in dollars");
+    intervalRows(g, rows, (r) => r.rule, (r) => ({
+      y: y(r.rule), at: x(r.estimate), low: x(r.low), high: x(r.high),
+      colour: r === rows[0] ? COL.navy : COL.steel,
+      label: r.rule, labelX: FIG.m.l + 64,
+      labelInk: r === rows[0] ? COL.ink : COL.gray,
+      value: money(r.estimate),
+    }));
+    g.selectAll("text.closing").data([0]).join(
+      (enter) => enter.append("text").attr("class", "closing sub")
+        .attr("x", FIG.m.l + 64).attr("y", 625)
+        .text("all four keep the saving, and all four keep a wide interval"),
+    );
     return;
   }
 
   const key = state.subset === "nonresponse"
     ? "survey_nonresponse|positive_weight_sample"
     : "respondent_total_amount_missing|respondents";
-  const line = D.delta_slope[key];
-  const tip = D.tipping.find((r) => state.subset === "nonresponse"
+  const slope = D.delta_slope[key];
+  const tip = D.tipping.find((r) => (state.subset === "nonresponse"
     ? r.subset === "survey_nonresponse"
-    : r.subset === "respondent_total_amount_missing");
-  const svg = panel("#fig-missing",
+    : r.subset === "respondent_total_amount_missing"));
+  const g = surface("#fig-missing", "delta",
     state.subset === "nonresponse"
       ? "If the people who never answered spent more"
       : "If the people who left the total blank spent more",
     "drag the handle to change what we assume about them");
-  const maxDelta = state.subset === "nonresponse" ? 120 : 1400;
-  const x = d3.scaleLinear().domain([0, maxDelta]).range([FIG.m.l - 60, FIG.w - FIG.m.r]);
-  const at = (delta, part) => line[part][0] * delta + line[part][1];
-  const ys = d3.range(0, maxDelta + 1, maxDelta / 60)
-    .flatMap((d) => [at(d, "low"), at(d, "high")]);
-  const y = d3.scaleLinear().domain(d3.extent(ys)).nice().range([FIG.h - 120, 90]);
 
-  const axis = svg.append("g").attr("class", "axis")
-    .attr("transform", `translate(${FIG.m.l - 76},0)`)
-    .call(d3.axisLeft(y).ticks(6).tickFormat((v) => money(v)));
-  axis.selectAll("text").attr("class", "ax");
-  bottomAxis(svg, x, FIG.h - 104, (v) => money(v),
+  const maxDelta = state.subset === "nonresponse" ? 120 : 1400;
+  const x = d3.scaleLinear().domain([0, maxDelta]).range([120, FIG.w - FIG.m.r]);
+  const at = (delta, part) => slope[part][0] * delta + slope[part][1];
+  const sample = d3.range(0, maxDelta + 1, maxDelta / 120);
+  const span = sample.flatMap((d) => [at(d, "low"), at(d, "high")]);
+  const y = d3.scaleLinear().domain(d3.extent(span)).nice().range([FIG.h - 136, 118]);
+
+  axisY(g, y, 104, (v) => money(v), 6);
+  axisX(g, x, FIG.h - 118, (v) => money(v),
     "extra dollars we assume the missing selected people spent");
 
-  const grid = d3.range(0, maxDelta + 1, maxDelta / 120);
-  svg.append("path")
-    .datum(grid)
-    .attr("fill", COL.faint)
-    .attr("d", d3.area().x((d) => x(d)).y0((d) => y(at(d, "low")))
-      .y1((d) => y(at(d, "high"))));
-  svg.append("path").datum(grid).attr("fill", "none")
-    .attr("stroke", COL.navy).attr("stroke-width", 1.8)
-    .attr("d", d3.line().x((d) => x(d)).y((d) => y(at(d, "estimate"))));
-  svg.append("line").attr("class", "zero")
-    .attr("x1", x(0)).attr("x2", x(maxDelta)).attr("y1", y(0)).attr("y2", y(0));
+  const area = d3.area().x((d) => x(d)).y0((d) => y(at(d, "low")))
+    .y1((d) => y(at(d, "high")));
+  const path = d3.line().x((d) => x(d)).y((d) => y(at(d, "estimate")));
+  g.selectAll("path.band").data([sample]).join(
+    (enter) => enter.append("path").attr("class", "band").attr("fill", COL.faint),
+  ).call((s) => tx(s).attr("d", area));
+  g.selectAll("path.mid").data([sample]).join(
+    (enter) => enter.append("path").attr("class", "mid").attr("fill", "none")
+      .attr("stroke", COL.navy).attr("stroke-width", 2),
+  ).call((s) => tx(s).attr("d", path));
+  zeroRule(g, x(0), x(maxDelta), y(0), y(0));
 
-  [["zero_upper", "interval touches zero here", COL.gray],
-   ["zero_point", "saving gone here", COL.ink]].forEach(([field, label, colour]) => {
-    const v = tip[field];
-    if (v == null || v > maxDelta) return;
-    svg.append("line").attr("x1", x(v)).attr("x2", x(v))
-      .attr("y1", 90).attr("y2", FIG.h - 120)
-      .attr("stroke", COL.steel).attr("stroke-dasharray", "2 4");
-    svg.append("text").attr("class", "sub").attr("x", x(v) + 6).attr("y", 108)
-      .attr("fill", colour).text(`${money(v)}, ${label}`);
+  const marks = [
+    { key: "upper", v: tip.zero_upper, label: "interval touches zero here", ink: COL.gray },
+    { key: "point", v: tip.zero_point, label: "saving gone here", ink: COL.ink },
+  ].filter((m) => m.v != null && m.v <= maxDelta);
+  g.selectAll("g.mark").data(marks, (m) => m.key).join(
+    (enter) => {
+      const mark = enter.append("g").attr("class", "mark").attr("opacity", 0);
+      mark.append("line").attr("stroke", COL.steel).attr("stroke-dasharray", "2 4");
+      mark.append("text").attr("class", "sub");
+      return mark;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (m) {
+    const mark = d3.select(this);
+    tx(mark).attr("opacity", 1);
+    tx(mark.select("line"))
+      .attr("x1", x(m.v)).attr("x2", x(m.v)).attr("y1", 118).attr("y2", FIG.h - 136);
+    tx(mark.select("text")).attr("x", x(m.v) + 8).attr("y", 138).attr("fill", m.ink);
+    mark.select("text").text(`${money(m.v)}, ${m.label}`);
   });
 
-  const marker = svg.append("g");
-  const readout = svg.append("text").attr("class", "val").attr("x", FIG.m.l - 60)
-    .attr("y", 62);
+  const marker = g.selectAll("circle.handle-dot").data([0]).join(
+    (enter) => enter.append("circle").attr("class", "handle-dot").attr("r", 6)
+      .attr("fill", "#fff").attr("stroke", COL.navy).attr("stroke-width", 2.4),
+  );
+  const readout = g.selectAll("text.readout").data([0]).join(
+    (enter) => enter.append("text").attr("class", "readout val")
+      .attr("x", 104).attr("y", 86),
+  );
   const place = (delta) => {
     const value = at(delta, "estimate");
-    marker.selectAll("*").remove();
-    marker.append("circle").attr("cx", x(delta)).attr("cy", y(value)).attr("r", 5.5)
-      .attr("fill", "#fff").attr("stroke", COL.navy).attr("stroke-width", 2);
+    marker.attr("cx", x(delta)).attr("cy", y(value));
     readout.text(`assume ${money(delta)} more: estimate ${money(value, 2)}`
       + (at(delta, "high") > 0 ? ", interval now crosses zero" : ""));
   };
   place(state.delta || 0);
-  svg.node().__place = place;
+  d3.select("#fig-missing").select("svg").node().__place = place;
 }
 
 // --------------------------------------------------------------- the story

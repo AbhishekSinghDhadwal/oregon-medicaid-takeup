@@ -1,18 +1,15 @@
-"""the causal and instrumental forests, kept apart from the rest on purpose.
+"""refit the causal and instrumental forests from source.
 
-the paper's forests are the original grf c++ engine, reached through skgrf
-0.3.0. skgrf only ever published wheels for python 3.7 to 3.9 on x86_64, so on
-anything newer it has to be compiled from the source release in frozen/. that
-needs a c++ compiler and a python 3.12 interpreter of its own.
+the paper's forests come from the grf c++ engine through skgrf 0.3.0, which
+only ever published wheels for python 3.7 to 3.9 on x86_64. on anything newer
+it has to be compiled from the source release in frozen/, which needs a c++
+compiler and a python 3.12 interpreter of its own.
 
-so the forest predictions are committed instead. `oregon all` reads them and
-reproduces every forest number in the paper with no compiler involved. this
-module is only for refitting them from scratch:
+the predictions are committed instead, so `oregon all` reproduces every forest
+number in the paper with no compiler involved. this module is for refitting
+them:
 
     oregon forests --refit
-
-it is the one module that imports skgrf, which is why it lives on its own. it
-is never imported unless a refit is asked for.
 """
 
 from __future__ import annotations

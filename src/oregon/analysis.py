@@ -633,8 +633,8 @@ METHODS = {"interaction": "Interaction regression",
            "causal_forest": "Causal forest",
            "dr_learner": "Doubly robust learner"}
 
-# three further learners, kept apart from the published comparison so that the
-# multiplicity adjustment behind table 3 is not disturbed by adding to it
+# three further learners. they carry their own multiplicity adjustment, so
+# table 3 does not change when they are added
 EXTRA_METHODS = {"lasso": "Lasso on the doubly robust scores",
                  "bayesian_forest": "Bayesian forest",
                  "ensemble": "Ensemble of five learners"}

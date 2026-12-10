@@ -1,10 +1,8 @@
 # build the standalone executables when a release is published.
 #
-# a pyinstaller binary bundles the python interpreter together with the
-# compiled numpy, scipy and scikit-learn libraries, so it is native to one
-# operating system and one processor and comes out around 80 mb. there is no
-# way to make one file that runs everywhere, so this builds one per platform
-# and attaches them all to the release. nothing runs on ordinary pushes.
+# a pyinstaller binary bundles the interpreter with the compiled numpy, scipy
+# and scikit-learn, so it is native to one operating system and one processor.
+# that means one binary per platform, all attached to the release.
 name: release binaries
 
 on:

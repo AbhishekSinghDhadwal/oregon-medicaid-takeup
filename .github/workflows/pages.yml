@@ -2,6 +2,10 @@
 #
 # the site is plain html, css and javascript with a bundled copy of d3, so
 # there is nothing to build. this copies web/ straight to github pages.
+#
+# deploy-pages looks the artifact up through the actions api. in the same job
+# as the upload it gets an empty answer and fails, so the deploy is its own
+# job.
 name: website
 
 on:
@@ -10,8 +14,6 @@ on:
     paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
-# deploy-pages reads the artifact it is handed back through the actions api,
-# so it needs actions: read as well
 permissions:
   contents: read
   actions: read
@@ -25,16 +27,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
