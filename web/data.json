@@ -1,0 +1,1116 @@
+{
+ "samples": {
+  "public_use_roster": 74922,
+  "mailed_12m_survey": 58405,
+  "returned_survey": 23777,
+  "respondents_positive_weight": 23741,
+  "respondent_households": 20995,
+  "returned_zero_weight": 36,
+  "selected": 11808,
+  "controls": 11933,
+  "office_visit_sample": 23441,
+  "processed_spending_sample": 22644,
+  "common_learner_sample": 22380,
+  "common_learner_households": 19895,
+  "positive_weight_survey_sample": 33823,
+  "oop_cutoff": 9480.0,
+  "oop_above_cutoff": 87,
+  "oop_total_missing": 1010,
+  "oop_missing_but_reported_spending": 743,
+  "oop_partial_components": 3813,
+  "oop_partial_components_after_exclusion": 3791,
+  "oop_unanswered_components_after_exclusion": 6790,
+  "oop_reported_spending_with_zero_total": 776,
+  "oop_reported_spending_zero_total_partial": 579,
+  "oop_max_raw_report": 22003050.0,
+  "development_people": 11154,
+  "development_households": 9933,
+  "evaluation_people": 11226,
+  "evaluation_households": 9962
+ },
+ "average": [
+  {
+   "outcome": "doc_num_mod_12m",
+   "label": "Office visits",
+   "unit": "visits",
+   "n": 23441,
+   "control_mean": 1.914219,
+   "itt": {
+    "estimate": 0.314084,
+    "se": 0.053646,
+    "low": 0.208934,
+    "high": 0.419234
+   },
+   "iv": {
+    "estimate": 1.082734,
+    "se": 0.182141,
+    "low": 0.725743,
+    "high": 1.439724
+   }
+  },
+  {
+   "outcome": "oop_clean",
+   "label": "Out-of-pocket spending",
+   "unit": "dollars",
+   "n": 22644,
+   "control_mean": 307.327575,
+   "itt": {
+    "estimate": -35.568253,
+    "se": 12.609693,
+    "low": -60.284284,
+    "high": -10.852222
+   },
+   "iv": {
+    "estimate": -121.830033,
+    "se": 42.92162,
+    "low": -205.954863,
+    "high": -37.705203
+   }
+  },
+  {
+   "outcome": "cost_any_oop_12m",
+   "label": "Any out-of-pocket spending",
+   "unit": "points",
+   "n": 23426,
+   "control_mean": 55.454051,
+   "itt": {
+    "estimate": -5.799662,
+    "se": 0.765879,
+    "low": -7.300845,
+    "high": -4.298479
+   },
+   "iv": {
+    "estimate": -19.950676,
+    "se": 2.621945,
+    "low": -25.089594,
+    "high": -14.811759
+   }
+  },
+  {
+   "outcome": "cost_borrow_12m",
+   "label": "Borrowed or fell behind on bills",
+   "unit": "points",
+   "n": 23410,
+   "control_mean": 36.411664,
+   "itt": {
+    "estimate": -4.470646,
+    "se": 0.733421,
+    "low": -5.908209,
+    "high": -3.033084
+   },
+   "iv": {
+    "estimate": -15.42753,
+    "se": 2.519983,
+    "low": -20.366605,
+    "high": -10.488454
+   }
+  },
+  {
+   "outcome": "cost_any_owe_12m",
+   "label": "Owes money for medical care",
+   "unit": "points",
+   "n": 23451,
+   "control_mean": 59.664498,
+   "itt": {
+    "estimate": -5.232376,
+    "se": 0.762603,
+    "low": -6.727139,
+    "high": -3.737614
+   },
+   "iv": {
+    "estimate": -17.983446,
+    "se": 2.645468,
+    "low": -23.168467,
+    "high": -12.798424
+   }
+  },
+  {
+   "outcome": "needmet_med_cor_12m",
+   "label": "Medical needs met",
+   "unit": "points",
+   "n": 22904,
+   "control_mean": 58.81905,
+   "itt": {
+    "estimate": 7.495569,
+    "se": 0.745528,
+    "low": 6.034273,
+    "high": 8.956864
+   },
+   "iv": {
+    "estimate": 25.897787,
+    "se": 2.592408,
+    "low": 20.816762,
+    "high": 30.978813
+   }
+  }
+ ],
+ "snap": [
+  {
+   "outcome": "D",
+   "estimand": "FS",
+   "group": "no_prior_SNAP",
+   "n": 10688,
+   "estimate": 19.608725,
+   "se": 0.861579,
+   "low": 17.919964,
+   "high": 21.297486
+  },
+  {
+   "outcome": "D",
+   "estimand": "FS",
+   "group": "prior_SNAP",
+   "n": 13053,
+   "estimate": 36.491183,
+   "se": 0.930691,
+   "low": 34.666957,
+   "high": 38.31541
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "FS",
+   "group": "no_prior_SNAP",
+   "n": 10563,
+   "estimate": 19.609469,
+   "se": 0.864499,
+   "low": 17.914984,
+   "high": 21.303954
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "FS",
+   "group": "prior_SNAP",
+   "n": 12878,
+   "estimate": 36.527457,
+   "se": 0.936061,
+   "low": 34.692704,
+   "high": 38.36221
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "ITT",
+   "group": "no_prior_SNAP",
+   "n": 10563,
+   "estimate": 0.146932,
+   "se": 0.066094,
+   "low": 0.017383,
+   "high": 0.276482
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "ITT",
+   "group": "prior_SNAP",
+   "n": 12878,
+   "estimate": 0.447035,
+   "se": 0.080392,
+   "low": 0.28946,
+   "high": 0.604609
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "IV",
+   "group": "no_prior_SNAP",
+   "n": 10563,
+   "estimate": 0.749293,
+   "se": 0.334974,
+   "low": 0.092757,
+   "high": 1.405829
+  },
+  {
+   "outcome": "doc_num_mod_12m",
+   "estimand": "IV",
+   "group": "prior_SNAP",
+   "n": 12878,
+   "estimate": 1.223832,
+   "se": 0.216578,
+   "low": 0.799347,
+   "high": 1.648316
+  },
+  {
+   "outcome": "cost_borrow_12m",
+   "estimand": "ITT",
+   "group": "no_prior_SNAP",
+   "n": 10540,
+   "estimate": -1.862116,
+   "se": 1.085314,
+   "low": -3.989417,
+   "high": 0.265185
+  },
+  {
+   "outcome": "cost_borrow_12m",
+   "estimand": "ITT",
+   "group": "prior_SNAP",
+   "n": 12870,
+   "estimate": -6.613695,
+   "se": 0.989344,
+   "low": -8.552887,
+   "high": -4.674504
+  },
+  {
+   "outcome": "cost_borrow_12m",
+   "estimand": "IV",
+   "group": "no_prior_SNAP",
+   "n": 10540,
+   "estimate": -9.527488,
+   "se": 5.534885,
+   "low": -20.375664,
+   "high": 1.320689
+  },
+  {
+   "outcome": "cost_borrow_12m",
+   "estimand": "IV",
+   "group": "prior_SNAP",
+   "n": 12870,
+   "estimate": -18.139772,
+   "se": 2.694376,
+   "low": -23.420653,
+   "high": -12.858891
+  }
+ ],
+ "snap_tests": {
+  "D_FS": {
+   "p": 0.0,
+   "holm": 0.0
+  },
+  "doc_num_mod_12m_FS": {
+   "p": 0.0,
+   "holm": null
+  },
+  "doc_num_mod_12m_ITT": {
+   "p": 0.00388,
+   "holm": 0.042685
+  },
+  "doc_num_mod_12m_IV": {
+   "p": 0.23351,
+   "holm": 1.0
+  },
+  "cost_borrow_12m_ITT": {
+   "p": 0.001193,
+   "holm": 0.014313
+  },
+  "cost_borrow_12m_IV": {
+   "p": 0.161332,
+   "holm": 1.0
+  }
+ },
+ "gates": [
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "quartile": 1,
+   "n": 2809,
+   "predicted": -0.145123,
+   "estimate": 0.209864,
+   "se": 0.119593,
+   "low": -0.024561,
+   "high": 0.44429
+  },
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "quartile": 2,
+   "n": 2804,
+   "predicted": 0.179258,
+   "estimate": 0.084578,
+   "se": 0.144087,
+   "low": -0.197861,
+   "high": 0.367017
+  },
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "quartile": 3,
+   "n": 2814,
+   "predicted": 0.389681,
+   "estimate": 0.330711,
+   "se": 0.155505,
+   "low": 0.025889,
+   "high": 0.635533
+  },
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "quartile": 4,
+   "n": 2799,
+   "predicted": 0.690516,
+   "estimate": 0.854314,
+   "se": 0.173137,
+   "low": 0.51493,
+   "high": 1.193698
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "quartile": 1,
+   "n": 2807,
+   "predicted": 0.042858,
+   "estimate": 0.439951,
+   "se": 0.15094,
+   "low": 0.144078,
+   "high": 0.735823
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "quartile": 2,
+   "n": 2807,
+   "predicted": 0.18789,
+   "estimate": 0.284001,
+   "se": 0.118123,
+   "low": 0.052457,
+   "high": 0.515545
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "quartile": 3,
+   "n": 2805,
+   "predicted": 0.337539,
+   "estimate": 0.224774,
+   "se": 0.160089,
+   "low": -0.089034,
+   "high": 0.538581
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "quartile": 4,
+   "n": 2807,
+   "predicted": 0.602053,
+   "estimate": 0.53854,
+   "se": 0.168106,
+   "low": 0.209018,
+   "high": 0.868062
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "quartile": 1,
+   "n": 2807,
+   "predicted": -0.109095,
+   "estimate": 0.332254,
+   "se": 0.136299,
+   "low": 0.065081,
+   "high": 0.599428
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "quartile": 2,
+   "n": 2810,
+   "predicted": 0.136122,
+   "estimate": 0.412791,
+   "se": 0.12579,
+   "low": 0.166217,
+   "high": 0.659364
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "quartile": 3,
+   "n": 2802,
+   "predicted": 0.364553,
+   "estimate": 0.148438,
+   "se": 0.159794,
+   "low": -0.164791,
+   "high": 0.461666
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "quartile": 4,
+   "n": 2807,
+   "predicted": 0.785213,
+   "estimate": 0.593735,
+   "se": 0.17534,
+   "low": 0.250034,
+   "high": 0.937436
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "quartile": 1,
+   "n": 2807,
+   "predicted": -115.016514,
+   "estimate": -19.295959,
+   "se": 37.121801,
+   "low": -92.062193,
+   "high": 53.470276
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "quartile": 2,
+   "n": 2806,
+   "predicted": -37.745313,
+   "estimate": -57.775857,
+   "se": 36.90065,
+   "low": -130.108591,
+   "high": 14.556877
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "quartile": 3,
+   "n": 2806,
+   "predicted": 0.58399,
+   "estimate": -62.12783,
+   "se": 36.751194,
+   "low": -134.1676,
+   "high": 9.91194
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "quartile": 4,
+   "n": 2807,
+   "predicted": 49.151209,
+   "estimate": -63.632099,
+   "se": 30.679802,
+   "low": -123.770714,
+   "high": -3.493485
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "quartile": 1,
+   "n": 2807,
+   "predicted": -85.634515,
+   "estimate": -33.927095,
+   "se": 34.011694,
+   "low": -100.596891,
+   "high": 32.742702
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "quartile": 2,
+   "n": 2806,
+   "predicted": -41.205086,
+   "estimate": -48.604531,
+   "se": 37.316625,
+   "low": -121.752659,
+   "high": 24.543598
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "quartile": 3,
+   "n": 2806,
+   "predicted": -15.398854,
+   "estimate": -40.085283,
+   "se": 33.084028,
+   "low": -104.936666,
+   "high": 24.7661
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "quartile": 4,
+   "n": 2807,
+   "predicted": 28.66918,
+   "estimate": -66.296421,
+   "se": 37.880004,
+   "low": -140.548887,
+   "high": 7.956045
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "quartile": 1,
+   "n": 2807,
+   "predicted": -124.982474,
+   "estimate": -77.042886,
+   "se": 34.062817,
+   "low": -143.812893,
+   "high": -10.272879
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "quartile": 2,
+   "n": 2806,
+   "predicted": -40.895314,
+   "estimate": -28.195774,
+   "se": 36.071849,
+   "low": -98.90389,
+   "high": 42.512343
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "quartile": 3,
+   "n": 2806,
+   "predicted": -0.714613,
+   "estimate": -15.807685,
+   "se": 38.452271,
+   "low": -91.18191,
+   "high": 59.56654
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "quartile": 4,
+   "n": 2807,
+   "predicted": 65.170373,
+   "estimate": -73.161571,
+   "se": 34.746608,
+   "low": -141.271946,
+   "high": -5.051196
+  }
+ ],
+ "learner": [
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "split": "A",
+   "gates_p": 0.004399,
+   "holm": 0.026393,
+   "slope": 0.808483,
+   "slope_se": 0.214058,
+   "gap": 0.64445,
+   "gap_low": 0.231983,
+   "gap_high": 1.056916
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "split": "A",
+   "gates_p": 0.466991,
+   "holm": 1.0,
+   "slope": 0.486452,
+   "slope_se": 0.371046,
+   "gap": 0.098589,
+   "gap_low": -0.344725,
+   "gap_high": 0.541904
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "split": "A",
+   "gates_p": 0.286024,
+   "holm": 1.0,
+   "slope": 0.257494,
+   "slope_se": 0.211289,
+   "gap": 0.26148,
+   "gap_low": -0.174349,
+   "gap_high": 0.69731
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "split": "A",
+   "gates_p": 0.788182,
+   "holm": 1.0,
+   "slope": -0.213314,
+   "slope_se": 0.26013,
+   "gap": -44.336141,
+   "gap_low": -136.366477,
+   "gap_high": 47.694195
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "split": "A",
+   "gates_p": 0.928499,
+   "holm": 1.0,
+   "slope": -0.009454,
+   "slope_se": 0.385876,
+   "gap": -32.369326,
+   "gap_low": -132.079759,
+   "gap_high": 67.341107
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "split": "A",
+   "gates_p": 0.522629,
+   "holm": 1.0,
+   "slope": 0.084284,
+   "slope_se": 0.241917,
+   "gap": 3.881315,
+   "gap_low": -91.105506,
+   "gap_high": 98.868137
+  },
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "split": "B",
+   "gates_p": 0.797638,
+   "holm": 1.0,
+   "slope": 0.196212,
+   "slope_se": 0.185079,
+   "gap": 0.133435,
+   "gap_low": -0.307065,
+   "gap_high": 0.573935
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "split": "B",
+   "gates_p": 0.441619,
+   "holm": 1.0,
+   "slope": 0.102355,
+   "slope_se": 0.301273,
+   "gap": 0.039523,
+   "gap_low": -0.427948,
+   "gap_high": 0.506994
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "split": "B",
+   "gates_p": 0.713832,
+   "holm": 1.0,
+   "slope": 0.171982,
+   "slope_se": 0.199351,
+   "gap": 0.088801,
+   "gap_low": -0.376057,
+   "gap_high": 0.55366
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "split": "B",
+   "gates_p": 0.817538,
+   "holm": 1.0,
+   "slope": -0.00176,
+   "slope_se": 0.271979,
+   "gap": -42.015233,
+   "gap_low": -130.652718,
+   "gap_high": 46.622253
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "split": "B",
+   "gates_p": 0.237215,
+   "holm": 1.0,
+   "slope": -0.42182,
+   "slope_se": 0.336173,
+   "gap": -66.81901,
+   "gap_low": -159.668214,
+   "gap_high": 26.030195
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "split": "B",
+   "gates_p": 0.437136,
+   "holm": 1.0,
+   "slope": -0.350017,
+   "slope_se": 0.215119,
+   "gap": -70.879257,
+   "gap_low": -159.307454,
+   "gap_high": 17.54894
+  },
+  {
+   "outcome": "doc",
+   "method": "interaction",
+   "split": "C",
+   "gates_p": 0.403111,
+   "holm": 1.0,
+   "slope": 0.249797,
+   "slope_se": 0.176811,
+   "gap": 0.323327,
+   "gap_low": -0.131545,
+   "gap_high": 0.778199
+  },
+  {
+   "outcome": "doc",
+   "method": "causal_forest",
+   "split": "C",
+   "gates_p": 0.386814,
+   "holm": 1.0,
+   "slope": 0.187094,
+   "slope_se": 0.259223,
+   "gap": 0.320454,
+   "gap_low": -0.142076,
+   "gap_high": 0.782983
+  },
+  {
+   "outcome": "doc",
+   "method": "dr_learner",
+   "split": "C",
+   "gates_p": 0.06269,
+   "holm": 0.313449,
+   "slope": 0.105154,
+   "slope_se": 0.167927,
+   "gap": 0.312415,
+   "gap_low": -0.155737,
+   "gap_high": 0.780566
+  },
+  {
+   "outcome": "oop",
+   "method": "interaction",
+   "split": "C",
+   "gates_p": 0.934506,
+   "holm": 1.0,
+   "slope": -0.275016,
+   "slope_se": 0.324037,
+   "gap": -34.753608,
+   "gap_low": -139.120041,
+   "gap_high": 69.612825
+  },
+  {
+   "outcome": "oop",
+   "method": "causal_forest",
+   "split": "C",
+   "gates_p": 0.038871,
+   "holm": 0.233223,
+   "slope": -0.099325,
+   "slope_se": 0.47391,
+   "gap": 2.836287,
+   "gap_low": -103.752079,
+   "gap_high": 109.424652
+  },
+  {
+   "outcome": "oop",
+   "method": "dr_learner",
+   "split": "C",
+   "gates_p": 0.653815,
+   "holm": 1.0,
+   "slope": -0.005465,
+   "slope_se": 0.308913,
+   "gap": -20.471988,
+   "gap_low": -130.285018,
+   "gap_high": 89.341042
+  }
+ ],
+ "iv_forest": [
+  {
+   "outcome": "doc",
+   "quartile": 1,
+   "first_stage": 24.012589,
+   "t_squared": 170.244,
+   "predicted": 0.166262,
+   "estimate": 1.673113,
+   "se": 0.598741,
+   "low": 0.499603,
+   "high": 2.846624
+  },
+  {
+   "outcome": "doc",
+   "quartile": 2,
+   "first_stage": 30.086977,
+   "t_squared": 261.623,
+   "predicted": 0.700636,
+   "estimate": 0.998236,
+   "se": 0.441102,
+   "low": 0.133692,
+   "high": 1.862779
+  },
+  {
+   "outcome": "doc",
+   "quartile": 3,
+   "first_stage": 30.714752,
+   "t_squared": 271.197,
+   "predicted": 1.149144,
+   "estimate": 0.847479,
+   "se": 0.504813,
+   "low": -0.141936,
+   "high": 1.836893
+  },
+  {
+   "outcome": "doc",
+   "quartile": 4,
+   "first_stage": 33.385912,
+   "t_squared": 294.934,
+   "predicted": 1.881737,
+   "estimate": 1.627524,
+   "se": 0.490046,
+   "low": 0.667052,
+   "high": 2.587997
+  },
+  {
+   "outcome": "oop",
+   "quartile": 1,
+   "first_stage": 28.232088,
+   "t_squared": 216.435,
+   "predicted": -298.968115,
+   "estimate": -206.305718,
+   "se": 123.252581,
+   "low": -447.876337,
+   "high": 35.264902
+  },
+  {
+   "outcome": "oop",
+   "quartile": 2,
+   "first_stage": 30.794243,
+   "t_squared": 241.675,
+   "predicted": -142.095353,
+   "estimate": -172.105363,
+   "se": 115.295742,
+   "low": -398.080864,
+   "high": 53.870139
+  },
+  {
+   "outcome": "oop",
+   "quartile": 3,
+   "first_stage": 33.137166,
+   "t_squared": 309.5,
+   "predicted": -50.725911,
+   "estimate": -21.468525,
+   "se": 102.755926,
+   "low": -222.86644,
+   "high": 179.92939
+  },
+  {
+   "outcome": "oop",
+   "quartile": 4,
+   "first_stage": 25.42464,
+   "t_squared": 215.469,
+   "predicted": 120.581114,
+   "estimate": -296.543559,
+   "se": 150.548513,
+   "low": -591.613223,
+   "high": -1.473895
+  }
+ ],
+ "iv_tests": {
+  "doc": {
+   "p": 0.557325,
+   "holm": 0.840922
+  },
+  "oop": {
+   "p": 0.420461,
+   "holm": 0.840922
+  }
+ },
+ "diagnoses": [
+  {
+   "group": "None",
+   "n": 5290,
+   "estimate": 1.943827,
+   "se": 1.019603,
+   "low": -0.054558,
+   "high": 3.942211
+  },
+  {
+   "group": "One",
+   "n": 3543,
+   "estimate": 2.382639,
+   "se": 1.83207,
+   "low": -1.208152,
+   "high": 5.973431
+  },
+  {
+   "group": "Two or more",
+   "n": 3325,
+   "estimate": 4.604493,
+   "se": 2.112011,
+   "low": 0.465027,
+   "high": 8.743958
+  }
+ ],
+ "coding": [
+  {
+   "rule": "The original rule",
+   "n": 22644,
+   "estimate": -35.568253,
+   "se": 12.609693,
+   "low": -60.284284,
+   "high": -10.852222
+  },
+  {
+   "rule": "Only people who answered all four",
+   "n": 18853,
+   "estimate": -32.122818,
+   "se": 13.813869,
+   "low": -59.199426,
+   "high": -5.04621
+  },
+  {
+   "rule": "Large totals capped, not dropped",
+   "n": 22731,
+   "estimate": -40.885605,
+   "se": 15.681771,
+   "low": -71.623155,
+   "high": -10.148055
+  },
+  {
+   "rule": "Blank amounts read as zero",
+   "n": 23654,
+   "estimate": -33.748602,
+   "se": 12.168673,
+   "low": -57.600143,
+   "high": -9.897061
+  }
+ ],
+ "observation": [
+  {
+   "label": "Only people we observe",
+   "outcome": "doc_num_mod_12m",
+   "n": 23441,
+   "estimate": 0.314084,
+   "se": 0.053646,
+   "low": 0.208934,
+   "high": 0.419234
+  },
+  {
+   "label": "Only people we observe",
+   "outcome": "oop_clean",
+   "n": 22644,
+   "estimate": -35.568253,
+   "se": 12.609693,
+   "low": -60.284284,
+   "high": -10.852222
+  },
+  {
+   "label": "Adjusted, respondents",
+   "outcome": "doc_num_mod_12m",
+   "n": 23741,
+   "estimate": 0.316951,
+   "se": 0.053652,
+   "low": 0.21179,
+   "high": 0.422112
+  },
+  {
+   "label": "Adjusted, respondents",
+   "outcome": "oop_clean",
+   "n": 23654,
+   "estimate": -34.560452,
+   "se": 12.606905,
+   "low": -59.270962,
+   "high": -9.849942
+  },
+  {
+   "label": "Adjusted, whole survey sample",
+   "outcome": "doc_num_mod_12m",
+   "n": 33823,
+   "estimate": 0.278486,
+   "se": 0.052946,
+   "low": 0.17471,
+   "high": 0.382261
+  },
+  {
+   "label": "Adjusted, whole survey sample",
+   "outcome": "oop_clean",
+   "n": 33736,
+   "estimate": -33.257095,
+   "se": 12.531725,
+   "low": -57.819806,
+   "high": -8.694383
+  }
+ ],
+ "tipping": [
+  {
+   "subset": "respondent_total_amount_missing",
+   "scope": "respondents",
+   "base": -34.560452,
+   "slope": 0.035721396,
+   "zero_point": 967.5,
+   "zero_upper": 275.37,
+   "selected_n": 495,
+   "control_n": 515
+  },
+  {
+   "subset": "survey_nonresponse",
+   "scope": "positive_weight_sample",
+   "base": -33.257095,
+   "slope": 0.50957088,
+   "zero_point": 65.26,
+   "zero_upper": 17.07,
+   "selected_n": 5250,
+   "control_n": 4832
+  }
+ ],
+ "delta_slope": {
+  "respondent_total_amount_missing|respondents": {
+   "estimate": [
+    0.035721396,
+    -34.560452038
+   ],
+   "low": [
+    0.035399003,
+    -59.218466771
+   ],
+   "high": [
+    0.036043788,
+    -9.902437304
+   ]
+  },
+  "respondent_total_amount_missing|positive_weight_sample": {
+   "estimate": [
+    0.017529886,
+    -33.25709477
+   ],
+   "low": [
+    0.017449032,
+    -57.806701632
+   ],
+   "high": [
+    0.017610741,
+    -8.707487907
+   ]
+  },
+  "survey_nonresponse|positive_weight_sample": {
+   "estimate": [
+    0.50957088,
+    -33.25709477
+   ],
+   "low": [
+    0.507447538,
+    -57.460669493
+   ],
+   "high": [
+    0.511694222,
+    -9.053520046
+   ]
+  }
+ },
+ "power": [
+  {
+   "form": "constant",
+   "sd": 0.0,
+   "rejection": 5.8,
+   "mcse": 0.739,
+   "true_gap": -0.0,
+   "coverage": 94.0
+  },
+  {
+   "form": "linear",
+   "sd": 0.15,
+   "rejection": 38.5,
+   "mcse": 1.539,
+   "true_gap": 0.3896,
+   "coverage": 94.0
+  },
+  {
+   "form": "nonlinear",
+   "sd": 0.15,
+   "rejection": 39.7,
+   "mcse": 1.547,
+   "true_gap": 0.3816,
+   "coverage": 94.3
+  },
+  {
+   "form": "linear",
+   "sd": 0.3,
+   "rejection": 93.3,
+   "mcse": 0.791,
+   "true_gap": 0.7791,
+   "coverage": 94.0
+  },
+  {
+   "form": "nonlinear",
+   "sd": 0.3,
+   "rejection": 94.4,
+   "mcse": 0.727,
+   "true_gap": 0.7632,
+   "coverage": 94.3
+  }
+ ],
+ "first_stage": {
+  "estimate": 29.024603,
+  "se": 0.664621,
+  "low": 27.721895,
+  "high": 30.327312
+ },
+ "diagnoses_p": 0.524887,
+ "response": {
+  "estimate": -1.63799,
+  "se": 0.663668,
+  "low": -2.938806,
+  "high": -0.337173
+ }
+}

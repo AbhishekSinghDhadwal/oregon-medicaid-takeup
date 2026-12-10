@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oregon's lottery: who signed up, and what changed</title>
+<meta name="description" content="A walk through the Oregon Health Insurance Experiment: what the 2008 Medicaid lottery changed, who responded, and how much of it we can actually measure.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="cover">
+  <p class="kicker">Oregon Health Insurance Experiment, 2008</p>
+  <h1>A lottery for health insurance, and what it can tell us</h1>
+  <p class="standfirst">In 2008 Oregon had room for a few thousand more people on Medicaid and far
+  more people who wanted it, so the state drew names at random. That draw is still one of the
+  few places where we can watch what public insurance does to a person's care and their bills
+  without guessing who would have signed up anyway.</p>
+  <p class="standfirst">This page walks through what we found. It takes about eight minutes.
+  Every number on it is read straight out of the analysis that produced the paper.</p>
+  <p class="byline">Ahmed Farhan Abubakr &middot; Zhixin Cao &middot; Abhishek Dhadwal &middot; Kowkam Zhang</p>
+  <p class="scrollcue">Scroll</p>
+</header>
+
+<div class="rail">
+  <div class="rail-bar"><span id="railfill"></span></div>
+  <p class="rail-label" id="raillabel">The list</p>
+</div>
+
+<main>
+
+  <section class="act" data-ch="list">
+    <div class="fig" id="fig-list"></div>
+    <div class="steps" data-steps="list"></div>
+  </section>
+
+  <section class="act" data-ch="winning">
+    <div class="fig" id="fig-winning"></div>
+    <div class="steps" data-steps="winning"></div>
+  </section>
+
+  <section class="act" data-ch="average">
+    <div class="fig" id="fig-average"></div>
+    <div class="steps" data-steps="average"></div>
+  </section>
+
+  <section class="act" data-ch="snap">
+    <div class="fig" id="fig-snap"></div>
+    <div class="steps" data-steps="snap"></div>
+  </section>
+
+  <section class="act" data-ch="machine">
+    <div class="fig" id="fig-machine"></div>
+    <div class="steps" data-steps="machine"></div>
+  </section>
+
+  <section class="act" data-ch="splits">
+    <div class="fig" id="fig-splits"></div>
+    <div class="steps" data-steps="splits"></div>
+  </section>
+
+  <section class="act" data-ch="power">
+    <div class="fig" id="fig-power"></div>
+    <div class="steps" data-steps="power"></div>
+  </section>
+
+  <section class="act" data-ch="missing">
+    <div class="fig" id="fig-missing"></div>
+    <div class="steps" data-steps="missing"></div>
+  </section>
+
+</main>
+
+<footer class="close">
+  <h2>Where that leaves us</h2>
+  <p>The lottery tells us a lot about who walks through an open door and much less about what
+  happens to them once they are through it. Take-up differs sharply between groups.
+  The effect per enrolled person looks similar everywhere we can measure it, and the data are
+  not precise enough to rule out real differences that a program designer would care about.</p>
+  <p>The spending result deserves the most caution. Roughly a thousand people who answered the
+  survey left the spending total blank, and most of them had just said they spent something.
+  If the people we never heard from spent about $65 more than our model assumes, the saving
+  disappears.</p>
+  <h3>Read further</h3>
+  <ul class="links">
+    <li><a href="https://github.com/AbhishekSinghDhadwal/oregon-medicaid-takeup">The code and data behind this page</a>.
+      One command rebuilds every table and figure, and <code>oregon verify</code> checks each
+      published number against the paper.</li>
+    <li>The Oregon Health Insurance Experiment public use data come from
+      <a href="https://www.nber.org/research/data/oregon-health-insurance-experiment-data">NBER</a>,
+      with the original findings in Finkelstein and others (2012) and Baicker and others (2013).</li>
+  </ul>
+  <p class="smallprint">Numbers on this page are weighted to the survey sample, include survey
+  wave and household list size controls, and carry standard errors clustered on household.
+  "Per enrolled person" estimates use the lottery as an instrument for enrolment.</p>
+</footer>
+
+<script src="d3.v7.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

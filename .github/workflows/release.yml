@@ -38,15 +38,22 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller==6.11.1
+          python -m pip install -r requirements.txt
+          python -m pip install -e .
+          python -m pip install pyinstaller==6.22.3
+      # a launcher rather than src/oregon/__main__.py, because freezing a
+      # module named __main__ confuses numpy's own source-tree check
+      - name: launcher
+        shell: bash
+        run: printf 'from oregon.__main__ import main\n\nraise SystemExit(main())\n' > entry.py
       - name: build
         run: >
-          pyinstaller --onefile --name oregon
+          pyinstaller --onefile --name oregon --paths src
           --collect-data oregon
           --hidden-import sklearn.ensemble
           --hidden-import sklearn.impute
           --hidden-import sklearn.model_selection
-          src/oregon/__main__.py
+          entry.py
       - name: rename
         shell: bash
         run: |

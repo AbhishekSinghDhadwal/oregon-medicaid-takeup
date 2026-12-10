@@ -30,6 +30,11 @@ need Python 3.12 or newer and nothing else.
 
 Prebuilt executables for macOS, Linux and Windows are attached to each
 [release](../../releases), for anyone who would rather not have Python at all.
+Put one next to `data/ohie` and run it the same way as the script above. They
+are around 56 MB each because they carry a Python interpreter along with the
+compiled NumPy, SciPy and scikit-learn libraries, which are native to one
+operating system and one processor. That is also why there is one per platform
+rather than a single file that runs everywhere.
 
 ## The commands
 
@@ -41,6 +46,7 @@ Prebuilt executables for macOS, Linux and Windows are attached to each
 | `./oregon learners` | the three methods under all three household splits, and Appendix A2 |
 | `./oregon missingness` | Table 4 and Figure 5 |
 | `./oregon power` | Table A5 |
+| `./oregon extensions` | three further learners, reported on their own |
 | `./oregon figures` | redraw the figures from the tables already on disk |
 | `./oregon verify` | recompute every published number and report anything that drifts |
 
@@ -122,6 +128,22 @@ To refit them from scratch anyway:
 That compiles the unchanged source release in `frozen/skgrf-0.3.0.tar.gz` into
 its own environment and refits. Nothing in the C++ or the estimator code is
 touched.
+
+## The website
+
+`web/` holds a scrolling version of the paper, built with d3 and no build step.
+It is published at
+<https://abhisheksinghdhadwal.github.io/oregon-medicaid-takeup/> by the Pages
+workflow whenever anything under `web/` changes.
+
+The page reads `web/data.json`, which the pipeline writes from the same tables
+in `results/` that produce `SUMMARY.md`. The page therefore cannot show a number
+that disagrees with the paper. To preview it locally, run the pipeline once and
+then serve the folder:
+
+```
+python -m http.server --directory web 8000
+```
 
 ## The data
 

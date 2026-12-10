@@ -9,7 +9,6 @@ dumps/
 results/**/*prediction*.csv
 results/**/common_nuisance.csv
 results/**/common_sample.csv
-figures/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -234,3 +233,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# editable-install metadata
+src/*.egg-info/
+build/
+dist/
