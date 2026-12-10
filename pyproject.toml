@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oregon-medicaid-takeup"
+version = "1.0.0"
+description = "Tables and figures for Medicaid Take-up, Medical Care, and Financial Protection: Evidence from Oregon"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [
+  { name = "Ahmed Farhan Abubakr" },
+  { name = "Zhixin Cao" },
+  { name = "Abhishek Dhadwal" },
+  { name = "Kowkam Zhang" },
+]
+dependencies = [
+  "numpy==2.3.5",
+  "pandas==2.2.3",
+  "scipy==1.17.0",
+  "scikit-learn==1.8.0",
+  "matplotlib==3.10.8",
+  "threadpoolctl==3.8.0",
+]
+
+[project.scripts]
+oregon = "oregon.__main__:main"
+
+[tool.setuptools]
+packages = ["oregon"]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+oregon = ["paper_targets.json"]

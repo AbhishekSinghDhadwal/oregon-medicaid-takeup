@@ -1,0 +1,4 @@
+scope,missing_subset,base_itt,slope_per_control_dollar,slope_per_selected_dollar,selected_delta_for_zero_point,selected_delta_for_zero_upper_ci,selected_missing_n,control_missing_n
+respondents,respondent_total_amount_missing,-34.56045203765731,-0.0373693084423704,0.035721395591542124,967.5000504694814,275.3676599514611,495,515
+positive_weight_sample,respondent_total_amount_missing,-33.257094769660995,-0.018921241080894394,0.017529886485146327,1897.1654378846588,495.2656281385457,495,515
+positive_weight_sample,survey_nonresponse,-33.257094769660995,-0.4933185205666972,0.5095708800094236,65.2649044016133,17.06885052990585,5250,4832

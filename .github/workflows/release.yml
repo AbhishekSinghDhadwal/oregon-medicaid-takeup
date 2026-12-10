@@ -1,0 +1,63 @@
+# build the standalone executables when a release is published.
+#
+# a pyinstaller binary bundles the python interpreter together with the
+# compiled numpy, scipy and scikit-learn libraries, so it is native to one
+# operating system and one processor and comes out around 80 mb. there is no
+# way to make one file that runs everywhere, so this builds one per platform
+# and attaches them all to the release. nothing runs on ordinary pushes.
+name: release binaries
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: oregon-macos-arm64
+          - os: macos-13
+            name: oregon-macos-x86_64
+          - os: ubuntu-22.04
+            name: oregon-linux-x86_64
+          - os: windows-2022
+            name: oregon-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller==6.11.1
+      - name: build
+        run: >
+          pyinstaller --onefile --name oregon
+          --collect-data oregon
+          --hidden-import sklearn.ensemble
+          --hidden-import sklearn.impute
+          --hidden-import sklearn.model_selection
+          src/oregon/__main__.py
+      - name: rename
+        shell: bash
+        run: |
+          if [ -f dist/oregon.exe ]; then mv dist/oregon.exe "dist/${{ matrix.name }}";
+          else mv dist/oregon "dist/${{ matrix.name }}"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}
+      - name: attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.name }}

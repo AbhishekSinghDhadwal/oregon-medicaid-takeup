@@ -1,0 +1,46 @@
+#!/usr/bin/env sh
+# one command to rebuild the paper's tables and figures.
+#
+#   ./oregon            everything
+#   ./oregon effects    just the main tables
+#   ./oregon verify     check every number against the published paper
+#
+# the first run makes a private environment under .venv and installs the
+# pinned packages into it. later runs reuse it and start straight away. if uv
+# is on the path it is used because it is much faster, otherwise python's own
+# venv and pip do the same job.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here"
+stamp=".venv/.installed"
+
+find_python() {
+  for candidate in python3.13 python3.12 python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" - <<'PY' >/dev/null 2>&1
+import sys; sys.exit(0 if sys.version_info[:2] >= (3, 12) else 1)
+PY
+    then echo "$candidate"; return 0; fi
+  done
+  return 1
+}
+
+if [ ! -f "$stamp" ] || [ requirements.txt -nt "$stamp" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    echo "setting up the environment with uv"
+    uv venv --python 3.12 .venv >/dev/null
+    uv pip install --python .venv/bin/python -q -r requirements.txt
+  else
+    python=$(find_python) || {
+      echo "this needs python 3.12 or newer. install it from python.org, or" >&2
+      echo "install uv (https://docs.astral.sh/uv) and run this again." >&2
+      exit 1
+    }
+    echo "setting up the environment with $python. this takes a minute, once."
+    "$python" -m venv .venv
+    .venv/bin/python -m pip install -q --upgrade pip
+    .venv/bin/python -m pip install -q -r requirements.txt
+  fi
+  touch "$stamp"
+fi
+
+PYTHONPATH="$here/src${PYTHONPATH:+:$PYTHONPATH}" exec .venv/bin/python -m oregon "$@"

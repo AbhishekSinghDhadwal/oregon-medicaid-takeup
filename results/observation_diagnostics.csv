@@ -1,0 +1,5 @@
+n,n_observed,n_missing,probability_min,probability_max,n_clipped,outcome,scope,excluded_extremes
+23741,23441,300,0.9295155708204096,0.9972810617027017,1082,doc_num_mod_12m,respondents,0
+33823,23441,10382,0.17048560679942687,0.8019914849526778,0,doc_num_mod_12m,positive_weight_sample,0
+23654,22644,1010,0.845943132695906,0.9928462194389707,0,oop_clean,respondents,87
+33736,22644,11092,0.1663055042784857,0.7833325639715811,0,oop_clean,positive_weight_sample,87

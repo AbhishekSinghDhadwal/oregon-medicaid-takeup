@@ -1,0 +1,245 @@
+{
+  "note": "every number the manuscript and the talk state, with where it appears. `oregon verify` recomputes each one and reports any that drift. tolerance is the last digit the paper prints.",
+  "sample_counts": {
+    "source": "section 2.1 and table a1",
+    "file": "sample_counts.json",
+    "expect": {
+      "public_use_roster": 74922,
+      "mailed_12m_survey": 58405,
+      "returned_survey": 23777,
+      "respondents_positive_weight": 23741,
+      "respondent_households": 20995,
+      "returned_zero_weight": 36,
+      "selected": 11808,
+      "controls": 11933,
+      "office_visit_sample": 23441,
+      "processed_spending_sample": 22644,
+      "common_learner_sample": 22380,
+      "common_learner_households": 19895,
+      "development_people": 11154,
+      "development_households": 9933,
+      "evaluation_people": 11226,
+      "evaluation_households": 9962,
+      "positive_weight_survey_sample": 33823,
+      "oop_cutoff": 9480,
+      "oop_above_cutoff": 87,
+      "oop_total_missing": 1010,
+      "oop_missing_but_reported_spending": 743,
+      "oop_partial_components": 3813,
+      "oop_partial_components_after_exclusion": 3791,
+      "oop_unanswered_components_after_exclusion": 6790,
+      "oop_reported_spending_with_zero_total": 776,
+      "oop_reported_spending_zero_total_partial": 579
+    }
+  },
+  "average_effects": {
+    "source": "table 1 and section 4.1",
+    "file": "average_effects.csv",
+    "keys": ["outcome", "estimand"],
+    "rows": [
+      {"outcome": "D", "estimand": "FS", "scale": 100, "estimate": 29.02, "se": 0.66, "places": 2},
+      {"outcome": "doc_num_mod_12m", "estimand": "ITT", "estimate": 0.314, "se": 0.054, "ci_low": 0.209, "ci_high": 0.419, "control_mean": 1.914, "n": 23441, "places": 3},
+      {"outcome": "doc_num_mod_12m", "estimand": "IV", "estimate": 1.083, "se": 0.182, "ci_low": 0.726, "ci_high": 1.440, "places": 3},
+      {"outcome": "oop_clean", "estimand": "ITT", "estimate": -35.57, "se": 12.61, "ci_low": -60.28, "ci_high": -10.85, "control_mean": 307.33, "n": 22644, "places": 2},
+      {"outcome": "oop_clean", "estimand": "IV", "estimate": -121.83, "se": 42.92, "ci_low": -205.95, "ci_high": -37.71, "places": 2},
+      {"outcome": "cost_any_oop_12m", "estimand": "ITT", "scale": 100, "estimate": -5.80, "se": 0.77, "control_mean": 55.45, "n": 23426, "places": 2},
+      {"outcome": "cost_any_oop_12m", "estimand": "IV", "scale": 100, "estimate": -19.95, "se": 2.62, "places": 2},
+      {"outcome": "cost_borrow_12m", "estimand": "ITT", "scale": 100, "estimate": -4.47, "se": 0.73, "control_mean": 36.41, "n": 23410, "places": 2},
+      {"outcome": "cost_borrow_12m", "estimand": "IV", "scale": 100, "estimate": -15.43, "se": 2.52, "places": 2},
+      {"outcome": "cost_any_owe_12m", "estimand": "ITT", "scale": 100, "estimate": -5.23, "se": 0.76, "control_mean": 59.66, "n": 23451, "places": 2},
+      {"outcome": "cost_any_owe_12m", "estimand": "IV", "scale": 100, "estimate": -17.98, "se": 2.65, "places": 2},
+      {"outcome": "needmet_med_cor_12m", "estimand": "ITT", "scale": 100, "estimate": 7.50, "se": 0.75, "control_mean": 58.82, "n": 22904, "places": 2},
+      {"outcome": "needmet_med_cor_12m", "estimand": "IV", "scale": 100, "estimate": 25.90, "se": 2.59, "places": 2},
+      {"outcome": "oop_components_complete", "estimand": "ITT", "estimate": -32.12, "places": 2},
+      {"outcome": "oop_winsor", "estimand": "ITT", "estimate": -40.89, "places": 2},
+      {"outcome": "oop_missing_zero", "estimand": "ITT", "estimate": -33.75, "places": 2}
+    ]
+  },
+  "subgroup_effects": {
+    "source": "table 2, figure 2 and section 4.2",
+    "file": "subgroup_effects.csv",
+    "keys": ["outcome", "group_variable", "group", "estimand"],
+    "rows": [
+      {"outcome": "D", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "FS", "scale": 100, "estimate": 19.61, "se": 0.86, "places": 2},
+      {"outcome": "D", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "FS", "scale": 100, "estimate": 36.49, "se": 0.93, "places": 2},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "FS", "scale": 100, "estimate": 19.61, "places": 2},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "FS", "scale": 100, "estimate": 36.53, "places": 2},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "ITT", "estimate": 0.147, "se": 0.066, "n": 10563, "places": 3},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "ITT", "estimate": 0.447, "se": 0.080, "n": 12878, "places": 3},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "IV", "estimate": 0.749, "se": 0.335, "places": 3},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "IV", "estimate": 1.224, "se": 0.217, "places": 3},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "ITT", "scale": 100, "estimate": -1.86, "se": 1.09, "places": 2},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "ITT", "scale": 100, "estimate": -6.61, "se": 0.99, "places": 2},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "group": "no_prior_SNAP", "estimand": "IV", "scale": 100, "estimate": -9.53, "se": 5.53, "places": 2},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "group": "prior_SNAP", "estimand": "IV", "scale": 100, "estimate": -18.14, "se": 2.69, "places": 2}
+    ]
+  },
+  "subgroup_tests": {
+    "source": "table 2 notes and section 4.2",
+    "file": "subgroup_tests.csv",
+    "keys": ["outcome", "group_variable", "estimand"],
+    "rows": [
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "estimand": "ITT", "p_value": 0.0039, "p_holm_family": 0.0427, "places": 4},
+      {"outcome": "doc_num_mod_12m", "group_variable": "snap_group", "estimand": "IV", "p_value": 0.234, "places": 3},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "estimand": "ITT", "p_value": 0.001, "p_holm_family": 0.0143, "places": 3},
+      {"outcome": "cost_borrow_12m", "group_variable": "snap_group", "estimand": "IV", "p_value": 0.161, "places": 3}
+    ]
+  },
+  "learner_splits": {
+    "source": "table 3, table a3 and sections 4.3",
+    "file": "learner_splits.csv",
+    "keys": ["outcome", "method", "split"],
+    "rows": [
+      {"outcome": "doc", "method": "interaction", "split": "A", "gates_p": 0.004, "gates_p_holm": 0.026, "calibration_slope": 0.808, "calibration_slope_se": 0.214, "q4_minus_q1": 0.644, "q4_minus_q1_se": 0.210, "q4_minus_q1_ci_low": 0.232, "q4_minus_q1_ci_high": 1.057, "places": 3},
+      {"outcome": "doc", "method": "causal_forest", "split": "A", "gates_p": 0.467, "gates_p_holm": 1.000, "calibration_slope": 0.486, "calibration_slope_se": 0.371, "q4_minus_q1": 0.099, "q4_minus_q1_se": 0.226, "q4_minus_q1_ci_low": -0.345, "q4_minus_q1_ci_high": 0.542, "places": 3},
+      {"outcome": "doc", "method": "dr_learner", "split": "A", "gates_p": 0.286, "gates_p_holm": 1.000, "calibration_slope": 0.257, "calibration_slope_se": 0.211, "q4_minus_q1": 0.261, "q4_minus_q1_se": 0.222, "q4_minus_q1_ci_low": -0.174, "q4_minus_q1_ci_high": 0.697, "places": 3},
+      {"outcome": "oop", "method": "interaction", "split": "A", "gates_p": 0.788, "gates_p_holm": 1.000, "calibration_slope": -0.213, "calibration_slope_se": 0.260, "q4_minus_q1": -44.34, "q4_minus_q1_se": 46.95, "places": 2},
+      {"outcome": "oop", "method": "causal_forest", "split": "A", "gates_p": 0.928, "gates_p_holm": 1.000, "calibration_slope": -0.009, "calibration_slope_se": 0.386, "q4_minus_q1": -32.37, "q4_minus_q1_se": 50.87, "places": 2},
+      {"outcome": "oop", "method": "dr_learner", "split": "A", "gates_p": 0.523, "gates_p_holm": 1.000, "calibration_slope": 0.084, "calibration_slope_se": 0.242, "q4_minus_q1": 3.88, "q4_minus_q1_se": 48.46, "places": 2},
+      {"outcome": "doc", "method": "interaction", "split": "B", "gates_p": 0.798, "gates_p_holm": 1.000, "q4_minus_q1": 0.133, "places": 3},
+      {"outcome": "doc", "method": "interaction", "split": "C", "gates_p": 0.403, "gates_p_holm": 1.000, "q4_minus_q1": 0.323, "places": 3},
+      {"outcome": "doc", "method": "causal_forest", "split": "B", "gates_p": 0.442, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "doc", "method": "causal_forest", "split": "C", "gates_p": 0.387, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "doc", "method": "dr_learner", "split": "B", "gates_p": 0.714, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "doc", "method": "dr_learner", "split": "C", "gates_p": 0.063, "gates_p_holm": 0.313, "places": 3},
+      {"outcome": "oop", "method": "interaction", "split": "B", "gates_p": 0.818, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "oop", "method": "interaction", "split": "C", "gates_p": 0.935, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "oop", "method": "causal_forest", "split": "B", "gates_p": 0.237, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "oop", "method": "causal_forest", "split": "C", "gates_p": 0.039, "gates_p_holm": 0.233, "q4_minus_q1": 2.84, "q4_minus_q1_ci_low": -103.75, "q4_minus_q1_ci_high": 109.42, "places": 2},
+      {"outcome": "oop", "method": "dr_learner", "split": "B", "gates_p": 0.437, "gates_p_holm": 1.000, "places": 3},
+      {"outcome": "oop", "method": "dr_learner", "split": "C", "gates_p": 0.654, "gates_p_holm": 1.000, "places": 3}
+    ]
+  },
+  "learner_gates": {
+    "source": "section 4.3, the interaction model's lowest and highest quartile",
+    "file": "learner_gates.csv",
+    "keys": ["outcome", "method", "quartile"],
+    "rows": [
+      {"outcome": "doc", "method": "interaction", "quartile": 1, "estimate": 0.210, "places": 3},
+      {"outcome": "doc", "method": "interaction", "quartile": 4, "estimate": 0.854, "places": 3}
+    ]
+  },
+  "iv_forest_gates": {
+    "source": "table a2 and section 4.3",
+    "file": "iv_forest_gates.csv",
+    "keys": ["outcome_label", "group", "estimand"],
+    "rows": [
+      {"outcome_label": "doc", "group": "1", "estimand": "FS", "scale": 100, "estimate": 24.01, "first_stage_t_squared": 170.2, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "doc", "group": "2", "estimand": "FS", "scale": 100, "estimate": 30.09, "first_stage_t_squared": 261.6, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "doc", "group": "3", "estimand": "FS", "scale": 100, "estimate": 30.71, "first_stage_t_squared": 271.2, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "doc", "group": "4", "estimand": "FS", "scale": 100, "estimate": 33.39, "first_stage_t_squared": 294.9, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "doc", "group": "1", "estimand": "IV", "estimate": 1.673, "se": 0.599, "places": 3},
+      {"outcome_label": "doc", "group": "2", "estimand": "IV", "estimate": 0.998, "se": 0.441, "places": 3},
+      {"outcome_label": "doc", "group": "3", "estimand": "IV", "estimate": 0.847, "se": 0.505, "places": 3},
+      {"outcome_label": "doc", "group": "4", "estimand": "IV", "estimate": 1.628, "se": 0.490, "places": 3},
+      {"outcome_label": "oop", "group": "1", "estimand": "FS", "scale": 100, "estimate": 28.23, "first_stage_t_squared": 216.4, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "oop", "group": "2", "estimand": "FS", "scale": 100, "estimate": 30.79, "first_stage_t_squared": 241.7, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "oop", "group": "3", "estimand": "FS", "scale": 100, "estimate": 33.14, "first_stage_t_squared": 309.5, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "oop", "group": "4", "estimand": "FS", "scale": 100, "estimate": 25.42, "first_stage_t_squared": 215.5, "places": {"default": 2, "first_stage_t_squared": 1}, "unscaled": ["first_stage_t_squared"]},
+      {"outcome_label": "oop", "group": "1", "estimand": "IV", "estimate": -206.31, "se": 123.25, "places": 2},
+      {"outcome_label": "oop", "group": "2", "estimand": "IV", "estimate": -172.11, "se": 115.30, "places": 2},
+      {"outcome_label": "oop", "group": "3", "estimand": "IV", "estimate": -21.47, "se": 102.76, "places": 2},
+      {"outcome_label": "oop", "group": "4", "estimand": "IV", "estimate": -296.54, "se": 150.55, "places": 2}
+    ]
+  },
+  "iv_forest_tests": {
+    "source": "table a2 notes",
+    "file": "iv_forest_tests.csv",
+    "keys": ["outcome", "estimand"],
+    "rows": [
+      {"outcome": "doc_num_mod_12m", "estimand": "IV", "p_value": 0.557, "p_holm_two_outcomes": 0.841, "places": 3},
+      {"outcome": "oop_clean", "estimand": "IV", "p_value": 0.420, "p_holm_two_outcomes": 0.841, "places": 3}
+    ]
+  },
+  "chronic_effects": {
+    "source": "section 4.4",
+    "file": "chronic_effects.csv",
+    "keys": ["grouping", "group", "outcome", "estimand"],
+    "rows": [
+      {"grouping": "all", "group": "all", "outcome": "doc_num_trim_inp", "estimand": "IV", "estimate": 2.700, "ci_low": 0.905, "ci_high": 4.494, "places": 3},
+      {"grouping": "all", "group": "all", "outcome": "oop_dollars_trim_inp", "estimand": "IV", "estimate": -215.35, "ci_low": -408.78, "ci_high": -21.92, "places": 2},
+      {"grouping": "documented_dx_group", "group": "0", "outcome": "doc_num_trim_inp", "estimand": "IV", "estimate": 1.944, "places": 3},
+      {"grouping": "documented_dx_group", "group": "1", "outcome": "doc_num_trim_inp", "estimand": "IV", "estimate": 2.383, "places": 3},
+      {"grouping": "documented_dx_group", "group": "2", "outcome": "doc_num_trim_inp", "estimand": "IV", "estimate": 4.604, "places": 3}
+    ]
+  },
+  "chronic_tests": {
+    "source": "section 4.4",
+    "file": "chronic_tests.csv",
+    "keys": ["grouping", "outcome", "estimand"],
+    "rows": [
+      {"grouping": "documented_dx_group", "outcome": "doc_num_trim_inp", "estimand": "IV", "p_value": 0.525, "places": 3},
+      {"grouping": "documented_dx_group", "outcome": "medicaid_ever", "estimand": "first_stage", "p_value": 0.821, "places": 3}
+    ]
+  },
+  "chronic_samples": {
+    "source": "section 2.3",
+    "file": "chronic_samples.csv",
+    "keys": ["grouping", "group"],
+    "rows": [
+      {"grouping": "all", "group": "all", "n": 12229, "places": 0},
+      {"grouping": "documented_dx_group", "group": "0", "n": 5316, "places": 0},
+      {"grouping": "documented_dx_group", "group": "1", "n": 3563, "places": 0},
+      {"grouping": "documented_dx_group", "group": "2", "n": 3350, "places": 0}
+    ]
+  },
+  "observation_estimates": {
+    "source": "table 4 and section 4.5",
+    "file": "observation_estimates.csv",
+    "keys": ["outcome", "scope", "method"],
+    "rows": [
+      {"outcome": "doc_num_mod_12m", "scope": "respondents", "method": "available_case", "estimate": 0.314, "se": 0.054, "places": 3},
+      {"outcome": "doc_num_mod_12m", "scope": "respondents", "method": "augmented_observation_ipw", "estimate": 0.317, "se": 0.054, "n": 23741, "places": 3},
+      {"outcome": "doc_num_mod_12m", "scope": "positive_weight_sample", "method": "augmented_observation_ipw", "estimate": 0.278, "se": 0.053, "ci_low": 0.175, "ci_high": 0.382, "n": 33823, "places": 3},
+      {"outcome": "oop_clean", "scope": "respondents", "method": "available_case", "estimate": -35.57, "se": 12.61, "places": 2},
+      {"outcome": "oop_clean", "scope": "respondents", "method": "augmented_observation_ipw", "estimate": -34.56, "se": 12.61, "n": 23654, "places": 2},
+      {"outcome": "oop_clean", "scope": "positive_weight_sample", "method": "augmented_observation_ipw", "estimate": -33.26, "se": 12.53, "ci_low": -57.82, "ci_high": -8.69, "n": 33736, "places": 2}
+    ]
+  },
+  "observation_tipping_points": {
+    "source": "section 4.5, figure 5 and appendix a",
+    "file": "observation_tipping_points.csv",
+    "keys": ["scope", "missing_subset"],
+    "rows": [
+      {"scope": "respondents", "missing_subset": "respondent_total_amount_missing", "selected_delta_for_zero_point": 968, "selected_delta_for_zero_upper_ci": 275, "selected_missing_n": 495, "control_missing_n": 515, "places": 0},
+      {"scope": "positive_weight_sample", "missing_subset": "survey_nonresponse", "selected_delta_for_zero_point": 65, "selected_delta_for_zero_upper_ci": 17, "selected_missing_n": 5250, "control_missing_n": 4832, "places": 0}
+    ]
+  },
+  "observation_partial_components": {
+    "source": "appendix a, one hundred dollars per unanswered component",
+    "file": "observation_partial_components.csv",
+    "keys": ["scope", "dollars_per_unanswered_component"],
+    "rows": [
+      {"scope": "respondents", "dollars_per_unanswered_component": 100, "estimate": -38.73, "n_partial": 3791, "unanswered_components": 6790, "places": 2}
+    ]
+  },
+  "missingness_balance": {
+    "source": "section 4.5, selection and survey response",
+    "file": "missingness_balance.csv",
+    "keys": ["outcome", "sample", "weighted"],
+    "rows": [
+      {"outcome": "returned_12m", "sample": "mailed", "weighted": true, "scale": 100, "estimate": -1.64, "se": 0.66, "places": 2}
+    ]
+  },
+  "detectability": {
+    "source": "table a5 and appendix c",
+    "file": "detectability.csv",
+    "keys": ["effect_form", "effect_sd"],
+    "rows": [
+      {"effect_form": "constant", "effect_sd": 0.0, "scale": 100, "rejection_rate": 5.8, "rejection_mcse": 0.74, "gap_ci_coverage": 94.0, "places": 1},
+      {"effect_form": "linear", "effect_sd": 0.15, "scale": 100, "rejection_rate": 38.5, "rejection_mcse": 1.54, "gap_ci_coverage": 94.0, "places": 1},
+      {"effect_form": "nonlinear", "effect_sd": 0.15, "scale": 100, "rejection_rate": 39.7, "rejection_mcse": 1.55, "gap_ci_coverage": 94.3, "places": 1},
+      {"effect_form": "linear", "effect_sd": 0.3, "scale": 100, "rejection_rate": 93.3, "rejection_mcse": 0.79, "gap_ci_coverage": 94.0, "places": 1},
+      {"effect_form": "nonlinear", "effect_sd": 0.3, "scale": 100, "rejection_rate": 94.4, "rejection_mcse": 0.73, "gap_ci_coverage": 94.3, "places": 1}
+    ]
+  },
+  "iv_forest_support": {
+    "source": "appendix a, minimum local first stages",
+    "file": "iv_forest_support.csv",
+    "keys": ["outcome"],
+    "rows": [
+      {"outcome": "doc", "minimum": 0.146, "places": 3},
+      {"outcome": "oop", "minimum": 0.139, "places": 3}
+    ]
+  }
+}
