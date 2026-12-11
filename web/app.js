@@ -53,6 +53,18 @@ function tx(selection) {
   return selection.transition().duration(T).ease(EASE);
 }
 
+// a mark that has just entered has no position yet, so moving it with a
+// transition makes it fly in from the top left across whatever it passes.
+// place those straight away and only animate the ones already on screen.
+function settle(sel, attrs) {
+  sel.each(function () {
+    const node = d3.select(this);
+    const fresh = Object.keys(attrs).some((k) => node.attr(k) === null);
+    const target = fresh ? node : tx(node);
+    Object.entries(attrs).forEach(([k, v]) => target.attr(k, v));
+  });
+}
+
 function axisX(g, x, y, format, label, ticks = 6) {
   let axis = g.select("g.axis-x");
   if (axis.empty()) {
@@ -192,10 +204,9 @@ function drawList(state) {
     row.select("circle")
       .attr("fill", d.colour || "transparent")
       .attr("opacity", d.at === state.stage ? 1 : 0.45);
-    tx(row.select("circle")).attr("cy", y - 4);
-    tx(row.select("text"))
-      .attr("y", y)
-      .attr("fill", d.at === state.stage ? COL.ink : COL.gray);
+    settle(row.select("circle"), { cy: y - 4 });
+    settle(row.select("text"), { y });
+    row.select("text").attr("fill", d.at === state.stage ? COL.ink : COL.gray);
     row.select("text").text(d.text);
   });
 }
@@ -294,8 +305,8 @@ function drawWinning(state) {
     text.attr("class", head ? "note lab" : "note sub")
       .style("font-weight", head ? 600 : null)
       .attr("fill", head ? COL.ink : null);
-    tx(text).attr("opacity", 1)
-      .attr("y", state.stage >= 2 ? 530 + i * 28 : mid + 80);
+    tx(text).attr("opacity", 1);
+    settle(text, { y: state.stage >= 2 ? 530 + i * 28 : mid + 80 });
   });
 }
 
@@ -883,11 +894,10 @@ function drawPolicy(state) {
     const row = d3.select(this);
     const y = 400 + i * 38;
     tx(row).attr("opacity", 1);
-    tx(row.select("circle")).attr("cy", y - 5)
-      .attr("fill", d.firm === false ? COL.steel : COL.navy);
-    tx(row.select("text")).attr("y", y)
-      .attr("fill", d.firm === false ? COL.gray : COL.ink);
-    row.select("text").text(d.t);
+    settle(row.select("circle"), { cy: y - 5 });
+    row.select("circle").attr("fill", d.firm === false ? COL.steel : COL.navy);
+    settle(row.select("text"), { y });
+    row.select("text").attr("fill", d.firm === false ? COL.gray : COL.ink).text(d.t);
   });
 
   const foot = state.foot || "";
