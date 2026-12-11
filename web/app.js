@@ -781,6 +781,124 @@ function drawMissing(state) {
   d3.select("#fig-missing").select("svg").node().__place = place;
 }
 
+
+// ------------------------------------------------------------ chapter nine
+
+// the chain from an offer to an outcome. the chapter walks along it saying
+// where the lottery gives a sharp answer and where it does not.
+function drawPolicy(state) {
+  const g = surface("#fig-policy", "policy", "Where the lottery answers sharply",
+    "and where it leaves the question open");
+  const stages = [
+    { key: "offer", label: "Offered the", label2: "chance to apply", x: 40 },
+    { key: "apply", label: "Completes the", label2: "application", x: 250 },
+    { key: "enrol", label: "Enrolled in", label2: "Medicaid", x: 460 },
+    { key: "use", label: "Care used,", label2: "bills paid", x: 670 },
+  ];
+  const w = 130, h = 86, top = 200;
+  const focus = state.focus || [];
+
+  g.selectAll("g.stage").data(stages, (d) => d.key).join(
+    (enter) => {
+      const box = enter.append("g").attr("class", "stage");
+      box.append("rect").attr("rx", 3).attr("width", w).attr("height", h)
+        .attr("y", top).attr("fill", "#fff");
+      box.append("text").attr("class", "lab").attr("text-anchor", "middle")
+        .style("font-weight", 600);
+      box.append("text").attr("class", "lab second").attr("text-anchor", "middle")
+        .style("font-weight", 600);
+      return box;
+    },
+  ).each(function (d) {
+    const box = d3.select(this);
+    const live = focus.includes(d.key);
+    box.select("rect").attr("x", d.x);
+    tx(box.select("rect"))
+      .attr("stroke", live ? COL.navy : COL.steel)
+      .attr("stroke-width", live ? 1.8 : 1);
+    box.select("text.lab").attr("x", d.x + w / 2).attr("y", top + 37).text(d.label);
+    box.select("text.second").attr("x", d.x + w / 2).attr("y", top + 57).text(d.label2);
+    tx(box.selectAll("text")).attr("fill", live ? COL.ink : COL.gray);
+  });
+
+  const links = [
+    { key: "a", from: 0, to: 1 },
+    { key: "b", from: 1, to: 2 },
+    { key: "c", from: 2, to: 3 },
+  ];
+  g.selectAll("g.link").data(links, (d) => d.key).join(
+    (enter) => {
+      const link = enter.append("g").attr("class", "link");
+      link.append("line");
+      link.append("path");
+      return link;
+    },
+  ).each(function (d) {
+    const link = d3.select(this);
+    const x1 = stages[d.from].x + w, x2 = stages[d.to].x;
+    const y = top + h / 2;
+    const live = focus.includes(stages[d.from].key) && focus.includes(stages[d.to].key);
+    link.select("line").attr("x1", x1 + 6).attr("x2", x2 - 10).attr("y1", y).attr("y2", y);
+    link.select("path")
+      .attr("d", `M${x2},${y} L${x2 - 10},${y - 5} L${x2 - 10},${y + 5} Z`);
+    tx(link.select("line")).attr("stroke", live ? COL.navy : COL.steel)
+      .attr("stroke-width", live ? 1.8 : 1.2);
+    tx(link.select("path")).attr("fill", live ? COL.navy : COL.steel);
+  });
+
+  // the band marks the stretch of the chain the current step is about
+  const band = state.band;
+  g.selectAll("rect.band").data(band ? [band] : [], (d) => d.key).join(
+    (enter) => enter.append("rect").attr("class", "band").attr("opacity", 0)
+      .attr("y", top - 40).attr("height", h + 80).attr("rx", 3)
+      .attr("fill", COL.faint),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d) {
+    const from = stages.find((s) => s.key === d.from);
+    const to = stages.find((s) => s.key === d.to);
+    tx(d3.select(this)).attr("opacity", 1)
+      .attr("x", from.x - 16).attr("width", to.x + w - from.x + 32);
+  }).lower();
+
+  const caption = state.caption || "";
+  g.selectAll("text.caption").data([caption], (d) => d).join(
+    (enter) => enter.append("text").attr("class", "caption sub").attr("opacity", 0)
+      .attr("x", 40).attr("y", 150).attr("fill", COL.ink).text((d) => d),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).call((s) => tx(s).attr("opacity", 1));
+
+  const notes = state.notes || [];
+  g.selectAll("g.point").data(notes, (d) => d.t).join(
+    (enter) => {
+      const row = enter.append("g").attr("class", "point").attr("opacity", 0);
+      row.append("circle").attr("r", 3).attr("cx", 46);
+      row.append("text").attr("class", "lab").attr("x", 62);
+      return row;
+    },
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).each(function (d, i) {
+    const row = d3.select(this);
+    const y = 400 + i * 38;
+    tx(row).attr("opacity", 1);
+    tx(row.select("circle")).attr("cy", y - 5)
+      .attr("fill", d.firm === false ? COL.steel : COL.navy);
+    tx(row.select("text")).attr("y", y)
+      .attr("fill", d.firm === false ? COL.gray : COL.ink);
+    row.select("text").text(d.t);
+  });
+
+  const foot = state.foot || "";
+  g.selectAll("text.foot").data([foot], (d) => d).join(
+    (enter) => enter.append("text").attr("class", "foot sub").attr("opacity", 0)
+      .attr("x", 40).attr("y", 672).text((d) => d),
+    (update) => update,
+    (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
+  ).call((s) => tx(s).attr("opacity", 1));
+}
+
 // --------------------------------------------------------------- the story
 
 const ACTS = {
@@ -986,6 +1104,69 @@ const ACTS = {
         run: (s) => { s.view = "delta"; s.subset = "nonresponse"; s.delta = 0; } },
     ],
   },
+  policy: {
+    label: "What it means",
+    draw: drawPolicy,
+    steps: [
+      { h: "Insurance can raise visits for two different reasons",
+        p: `Coverage lowers the price at the point of care, and it lowers the cash a household
+            needs on hand to get treated. Both push visits up, and the same person can respond
+            to both. The lottery moved coverage and nothing else, so it cannot tell us how much
+            of the rise came from which.`,
+        run: (s) => { s.focus = ["enrol", "use"]; s.band = { key: "use", from: "enrol", to: "use" };
+          s.caption = "The lottery moved coverage only.";
+          s.notes = [{ t: "A lower price at the point of care raises demand" },
+            { t: "Lower cash up front makes care possible for a tight household" },
+            { t: "Nothing here separates the two", firm: false }];
+          s.foot = ""; } },
+      { h: "The groups part company at the application",
+        p: `Adults who had been on SNAP enrolled at nearly twice the rate, and that gap is
+            measured sharply. Once enrolled, the two groups look much alike, and the difference
+            between them is not something this data can pin down
+            (<b>${pval(0)}</b>).`,
+        run: (s) => { s.focus = ["offer", "apply", "enrol"];
+          s.band = { key: "apply", from: "offer", to: "enrol" };
+          s.caption = "This is the stretch where the groups differ.";
+          s.notes = [{ t: "Take-up gap: measured sharply" },
+            { t: "Effect per enrolled person: too imprecise to call", firm: false }];
+          s.foot = ""; } },
+      { h: "So the lever is the application, not the insurance",
+        p: `If an offer reaches some eligible adults less well than others, raising their
+            enrolment changes who ends up benefiting, even when the insurance itself is
+            identical. Simpler application forms, help filling them in and targeted outreach are
+            the usual candidates.`,
+        note: "Our design does not vary any of those levers, so this is where the evidence points, not something it tests. Prior SNAP is a marker of experience, eligibility and need rather than a cause.",
+        run: (s) => { s.focus = ["offer", "apply"];
+          s.band = { key: "apply", from: "offer", to: "apply" };
+          s.caption = "Candidate levers all sit before enrolment.";
+          s.notes = [{ t: "Simpler applications" }, { t: "Help completing them" },
+            { t: "Outreach aimed at groups that enrol least" },
+            { t: "None of these is varied by the lottery", firm: false }];
+          s.foot = ""; } },
+      { h: "What this experiment cannot settle",
+        p: `One state, adults on a waiting list, in 2008, before the ACA expansion. The outcomes
+            are first-year answers to a mailed survey. And the lottery offered the right to
+            apply, so every number here is the effect of an offer rather than of insurance
+            itself.`,
+        run: (s) => { s.focus = [];
+          s.band = null;
+          s.caption = "Limits that travel with every number on this page.";
+          s.notes = [{ t: "Oregon, 2008, before the ACA Medicaid expansion", firm: false },
+            { t: "First-year outcomes, self-reported by mail", firm: false },
+            { t: "Imprecise group contrasts do not rule out real differences", firm: false },
+            { t: "The estimates cannot rank groups by welfare gain", firm: false }];
+          s.foot = ""; } },
+      { h: "Where we would look next",
+        p: `The experiment identifies who enrols far more sharply than who benefits. The useful
+            next step is to follow the application itself and find where each group drops out of
+            it.`,
+        run: (s) => { s.focus = ["offer", "apply"];
+          s.band = { key: "apply", from: "offer", to: "apply" };
+          s.caption = "Sharp on who enrols. Open on who benefits.";
+          s.notes = [{ t: "Trace where each group exits the application process" }];
+          s.foot = "Finkelstein, Hendren and Luttmer (2019) take up the welfare question directly."; } },
+    ],
+  },
 };
 
 // prose that needs live numbers is filled in once the data has loaded
@@ -1028,6 +1209,7 @@ function fillProse() {
       [money(never.zero_point), money(never.zero_upper)],
       [],
     ],
+    policy: [[], [pval(D.snap_tests.doc_num_mod_12m_IV.p)], [], [], []],
   };
 
   Object.entries(fill).forEach(([chapter, perStep]) => {
@@ -1122,6 +1304,23 @@ window.addEventListener("resize", () => {
 // the cover picture: the whole waiting list, with the share who ended up
 // enrolled lighting up across it. same unit as the first chapter, one dot for
 // fifty people, so the reader already knows how to read it when they arrive
+// the three numbers the paper leads with, on the cover so the page opens with
+// something to read rather than only a title
+function fillHeadline() {
+  const visits = D.average.find((r) => r.outcome === "doc_num_mod_12m");
+  const spend = D.average.find((r) => r.outcome === "oop_clean");
+  const items = [
+    { k: "Take-up", v: num(D.first_stage.estimate, 1) + " points",
+      p: "the rise in Medicaid enrolment among those drawn" },
+    { k: "Office visits", v: "+" + num(visits.iv.estimate),
+      p: "over six months, per person who enrolled because of the draw" },
+    { k: "Out of pocket", v: "\u2212" + money(Math.abs(spend.iv.estimate)),
+      p: "over twelve months, for the same group" },
+  ];
+  d3.select("#headline").selectAll("div").data(items).join("div")
+    .html((d) => `<dt>${d.k}</dt><dd>${d.v}</dd><p>${d.p}</p>`);
+}
+
 function drawCover() {
   const host = d3.select("#coverart");
   const width = host.node().getBoundingClientRect().width || 900;
@@ -1172,6 +1371,7 @@ d3.json("data.json").then((loaded) => {
   D = loaded;
   fillProse();
   drawCover();
+  fillHeadline();
   build();
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();

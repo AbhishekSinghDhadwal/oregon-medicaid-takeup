@@ -30,12 +30,76 @@ body {
 /* ------------------------------------------------------------------ cover */
 
 .cover {
-  max-width: 62rem;
+  max-width: 68rem;
   margin: 0 auto;
-  padding: 7vh 1.5rem 5vh;
+  padding: 6vh 1.5rem 4vh;
+}
+
+/* on a wide screen the words and the dot picture sit side by side, with the
+   headline figures running under both */
+@media (min-width: 60rem) {
+  .cover {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-areas: "text art" "figs figs" "meta meta" "line cue";
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  .cover-text { grid-area: text; }
+  .cover-art { grid-area: art; margin-top: 0.6rem; }
+  .cover-caption { grid-area: art; align-self: end; margin-top: 0; }
+  .headline { grid-area: figs; }
+  .cover-meta { grid-area: meta; }
+  .byline { grid-area: line; }
+  .scrollcue { grid-area: cue; justify-self: end; align-self: center; }
 }
 
 .cover-text { max-width: 40rem; }
+
+/* the three numbers the paper leads with */
+.headline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1.6rem 2.4rem;
+  margin: 2.6rem 0 0;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--rule);
+}
+
+.headline div { margin: 0; }
+
+.headline dt {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--navy);
+  margin: 0 0 0.5rem;
+}
+
+.headline dd {
+  margin: 0;
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  color: var(--ink);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.headline p {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--gray);
+  margin: 0.5rem 0 0;
+  line-height: 1.45;
+}
+
+.cover-meta {
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  color: var(--gray);
+  margin: 1.6rem 0 0;
+}
 
 .kicker {
   font-family: var(--sans);
@@ -47,7 +111,7 @@ body {
 }
 
 .cover h1 {
-  font-size: clamp(2.6rem, 7.2vw, 5rem);
+  font-size: clamp(2.3rem, 5.4vw, 3.9rem);
   line-height: 1.02;
   font-weight: 500;
   color: var(--ink);
@@ -65,7 +129,7 @@ body {
 /* the whole waiting list, drawn once on load. it is the first thing that
    moves on the page, and it is the same picture the first chapter opens with */
 .cover-art {
-  margin: 2.6rem 0 0.8rem;
+  margin: 2rem 0 0.8rem;
   min-height: 120px;
 }
 
@@ -83,7 +147,7 @@ body {
   font-family: var(--sans);
   font-size: 0.82rem;
   color: var(--gray);
-  margin: 1.8rem 0 0;
+  margin: 1.4rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid var(--rule);
 }
