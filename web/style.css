@@ -27,6 +27,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* a faint paper grain. greyscale only, so it adds tooth without shifting the
+   background colour. left out of print */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.38;
+  mix-blend-mode: multiply;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+@media print {
+  body::before { display: none; }
+}
+
 /* ------------------------------------------------------------------ cover */
 
 .cover {
@@ -47,8 +65,7 @@ body {
   }
 
   .cover-text { grid-area: text; }
-  .cover-art { grid-area: art; margin-top: 0.6rem; }
-  .cover-caption { grid-area: art; align-self: end; margin-top: 0; }
+  .cover-figure { grid-area: art; }
   .headline { grid-area: figs; }
   .cover-meta { grid-area: meta; }
   .byline { grid-area: line; }
@@ -126,12 +143,14 @@ body {
   max-width: 34rem;
 }
 
-/* the whole waiting list, drawn once on load. it is the first thing that
-   moves on the page, and it is the same picture the first chapter opens with */
-.cover-art {
-  margin: 2rem 0 0.8rem;
-  min-height: 120px;
+/* the whole waiting list, drawn once on load */
+.cover-figure { margin: 2rem 0 0; }
+
+@media (min-width: 60rem) {
+  .cover-figure { margin: 0.6rem 0 0; }
 }
+
+.cover-art { min-height: 120px; }
 
 .cover-art svg { width: 100%; height: auto; display: block; }
 
@@ -139,8 +158,8 @@ body {
   font-family: var(--sans);
   font-size: 0.78rem;
   color: var(--gray);
-  margin: 0;
-  min-height: 1.2rem;
+  margin: 0.7rem 0 0;
+  max-width: 30rem;
 }
 
 .byline {

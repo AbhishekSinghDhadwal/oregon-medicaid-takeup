@@ -6,7 +6,7 @@ In 2008 Oregon had a longer Medicaid waiting list than it could cover, so it
 drew names. Winning the lottery did not hand anyone coverage. It gave the
 winner, and eligible members of their household, the right to apply. This
 repository rebuilds every table and figure in the paper from the public-use
-data, and it checks each number against what the paper prints.
+data.
 
 The headline results: lottery selection raised office visits by 0.314 over six
 months and cut out-of-pocket spending by $35.57. Instrumenting coverage with
@@ -28,8 +28,7 @@ is used if it is on your path, otherwise `venv` and `pip`.
 
 If you would rather not have Python at all, each [release](../../releases) has a
 prebuilt executable for macOS, Linux and Windows. Put one next to `data/ohie`
-and run it the same way. They are about 56 MB, since each carries its own
-interpreter and compiled NumPy, SciPy and scikit-learn.
+and run it the same way. They run from 56 to 99 MB depending on the platform.
 
 ## The commands
 
@@ -55,11 +54,10 @@ PDF, PNG and SVG.
 [`src/oregon/paper_targets.json`](src/oregon/paper_targets.json) and reports
 anything that does not round to the digits the paper shows.
 
-The doubly robust learner keeps the cross-fitted nuisances in memory rather than
-writing them to CSV and reading them back, as the original pipeline did. The
-survey weight is a 32-bit float, and the round trip through text truncated it
-enough to flip a few near-tie splits, so the predictions here differ from the
-saved CSVs by up to about half a dollar. No published value changes.
+The doubly robust learner keeps the cross-fitted nuisances in memory instead of
+writing them to CSV and reading them back. That round trip truncated the survey
+weight, so predictions here can differ from the saved CSVs by up to about half a
+dollar.
 
 ## What is in here
 
@@ -80,10 +78,10 @@ web/                        the scrollytelling version of the paper
 ## How the analysis works
 
 Every estimate adjusts for the cells the lottery was actually run within:
-survey wave crossed with the number of household members on the lottery list.
-Bigger households had better odds. Standard errors
-cluster by household throughout, with the usual CR1 correction. Each outcome
-uses its own observed sample, exactly as the original replication code does.
+survey wave crossed with the number of household members on the lottery list,
+since bigger households had better odds. Standard errors cluster by household
+throughout, with the usual CR1 correction. Each outcome uses its own observed
+sample, as the original replication code does.
 
 Intention-to-treat effects regress the outcome on selection. The effect of
 coverage comes from just-identified two-stage least squares with selection as
@@ -113,8 +111,8 @@ To refit them from scratch anyway:
 ./oregon forests --refit
 ```
 
-That compiles the unchanged source release in `frozen/skgrf-0.3.0.tar.gz` into
-its own environment and refits.
+That compiles the source release in `frozen/skgrf-0.3.0.tar.gz` into its own
+environment and refits.
 
 ## The website
 
@@ -124,8 +122,9 @@ It is published at
 workflow whenever anything under `web/` changes.
 
 The page reads `web/data.json`, which the pipeline writes from the same tables
-in `results/` that produce `SUMMARY.md`. To preview it, run the pipeline once
-and serve the folder:
+in `results/` that produce `SUMMARY.md`. The icon is `ticket-perforated` from
+[Bootstrap Icons](https://github.com/twbs/icons) under the MIT licence. To
+preview the page, run the pipeline once and serve the folder:
 
 ```
 python -m http.server --directory web 8000
@@ -136,12 +135,10 @@ python -m http.server --directory web 8000
 Oregon Health Insurance Experiment public-use data and replication materials.
 Harvard Dataverse. <https://doi.org/10.7910/DVN/SJG1ED>
 
-The four files the analysis reads are in `data/ohie/`, unmodified, with their
-SHA-256 digests matching the original archive. The reuse terms the distributor
-sets are in [`data/ohie/REUSE_TERMS.txt`](data/ohie/REUSE_TERMS.txt); in short,
-no commercial use, no attempt to identify or contact subjects, and cite the data
-in anything published from it. The other four files in the archive are not used
-here and are not included.
+The four files the analysis reads are in `data/ohie/`. The reuse terms are in
+[`data/ohie/REUSE_TERMS.txt`](data/ohie/REUSE_TERMS.txt): no commercial use, no
+attempt to identify or contact subjects, and cite the data in anything you
+publish from it. The other four files in the archive are not used here.
 
 To point the pipeline at your own copy instead:
 

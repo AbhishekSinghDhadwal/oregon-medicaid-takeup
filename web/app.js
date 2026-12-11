@@ -1326,8 +1326,11 @@ function drawCover() {
   const width = host.node().getBoundingClientRect().width || 900;
   const per = 50;
   const dots = Math.round(D.samples.public_use_roster / per);
-  const cell = width > 760 ? 9 : 7;
-  const cols = Math.max(Math.floor((width - 4) / cell), 20);
+  // beside the title the block should be about square rather than a thin
+  // strip, so the column count comes from the shape we want, not the pixels
+  const twoUp = window.matchMedia("(min-width: 60rem)").matches;
+  const cols = Math.max(Math.round(Math.sqrt(dots / (twoUp ? 1 : 0.5))), 24);
+  const cell = width / cols;
   const rows = Math.ceil(dots / cols);
   const height = rows * cell + 6;
   const share = D.first_stage.estimate / 100;
