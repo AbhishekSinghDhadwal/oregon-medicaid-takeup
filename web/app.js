@@ -59,27 +59,54 @@ function fit(chapter) {
   const node = svg.node();
   const plot = svg.select("g.plot");
   const kind = plot.attr("data-kind");
+  // one height per chart, the tallest its steps need, so the box does not
+  // resize under the reader every time a step adds a mark
   if (node.dataset.fitKind !== kind) {
     node.dataset.fitKind = kind;
+    node.fitLift = null;
     node.fitMax = 0;
   }
-  const measure = () => {
+  const measure = (allowShrink) => {
     const box = plot.node().getBBox();
-    node.fitMax = Math.max(node.fitMax || 0, Math.ceil(box.y + box.height));
-    const h = Math.min(Math.max(node.fitMax + 24, 340), FIG.h);
-    const view = `0 0 ${FIG.w} ${h}`;
-    if (svg.attr("viewBox") === view) return;
+    // mid transition a mark can report a wild position. ignore those
+    if (!box.height || box.height > FIG.h * 2) return;
+    // some charts start well down the canvas, which leaves a band of nothing
+    // under the subtitle. lift the plot so it sits just beneath the text, and
+    // only ever lift it less than before so nothing is pushed off the top
+    // a mark on its way in can read above the top margin, which is not a real
+    // position, so leave the lift alone on those rounds
+    if (box.y >= 0) {
+      const want = Math.max(Math.round(box.y) - 72, 0);
+      const next = node.fitLift ? Math.min(node.fitLift, want) : want;
+      if (next !== node.fitLift) {
+        node.fitLift = next;
+        plot.attr("transform", next ? `translate(0,${-next})` : null);
+      }
+    }
+    const lift = node.fitLift || 0;
+    node.fitMax = Math.max(node.fitMax || 0,
+      Math.ceil(box.y + box.height) - lift);
+    const h = Math.min(Math.max(node.fitMax + 24, 320), FIG.h);
+    const now = Number(svg.attr("viewBox").split(" ")[3]);
+    // marks arrive over the length of a transition, so grow the box at once
+    // and wait until they have landed before taking any of it back
+    if (h === now || (!allowShrink && h < now)) return;
     if (node.dataset.fitted === "yes") {
-      svg.transition().duration(340).ease(EASE).attr("viewBox", view);
+      svg.transition().duration(340).ease(EASE)
+        .attr("viewBox", `0 0 ${FIG.w} ${h}`);
     } else {
-      svg.attr("viewBox", view);
+      svg.attr("viewBox", `0 0 ${FIG.w} ${h}`);
       node.dataset.fitted = "yes";
     }
   };
-  measure();
+  measure(false);
   (node.fitTimers || []).forEach(clearTimeout);
-  node.fitTimers = [T + 60, T + 460, T + 1200, T + 2400].map(
-    (d) => setTimeout(measure, d));
+  node.fitTimers = [
+    setTimeout(() => measure(false), T + 60),
+    setTimeout(() => measure(false), T + 460),
+    setTimeout(() => measure(true), T + 1200),
+    setTimeout(() => measure(true), T + 2400),
+  ];
 }
 
 function tx(selection) {
