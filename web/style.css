@@ -422,9 +422,21 @@ code {
     z-index: 2;
   }
   .fig svg { max-height: 52vh; }
-  .steps { padding: 4vh 0 0; }
-  .card { margin-bottom: 30vh; }
-  .rail-label { margin-left: 1rem; }
+  .steps { padding: 3vh 0 0; }
+  /* there is no margin left for the label to sit in, so it becomes a band
+     across the top and the figure sticks underneath it */
+  .rail-label {
+    display: block;
+    margin: 0;
+    padding: 0.25rem 1rem 0.3rem;
+    border-radius: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .fig { top: 1.75rem; }
+  .act { padding-top: 1.75rem; }
+  /* a third of a screen between paragraphs reads as dead scroll on a phone */
+  .card { margin-bottom: 14vh; }
+  .card:last-child { margin-bottom: 10vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
