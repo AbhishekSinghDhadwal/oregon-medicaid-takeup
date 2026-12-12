@@ -14,10 +14,13 @@ const PAD = { x: 30, t: 16 };
 function measureScreen() {
   const narrow = window.innerWidth <= 900;
   document.documentElement.classList.toggle("narrow", narrow);
-  FIG.m.l = narrow ? 300 : 190;
+  FIG.narrow = narrow;
+  // the longest row label is 222 units at the wide size and 291 on a phone,
+  // and it is set to the right of this margin, so the margin has to hold it
+  FIG.m.l = narrow ? 300 : 220;
   // a line of comment under a chart starts where the chart does on a wide
   // screen. on a phone that margin is too deep to leave room for the words
-  FIG.capX = narrow ? 0 : 190;
+  FIG.capX = narrow ? 0 : 220;
 }
 const viewbox = (h) =>
   `${-PAD.x} ${-PAD.t} ${FIG.w + PAD.x * 2} ${h + PAD.t}`;
@@ -147,6 +150,19 @@ function fit(chapter) {
   ];
 }
 
+// a label wider than the box it sits in looks broken, and a label a point or
+// two smaller does not. step the type down until it fits, and leave alone
+// anything that already does.
+function shrinkToFit(sel, room) {
+  sel.each(function () {
+    this.style.fontSize = null;
+    const len = this.getComputedTextLength();
+    if (len <= room) return;
+    const base = parseFloat(getComputedStyle(this).fontSize);
+    this.style.fontSize = `${Math.max(base * (room / len), base * 0.72)}px`;
+  });
+}
+
 function tx(selection) {
   return selection.transition().duration(T).ease(EASE);
 }
@@ -235,11 +251,13 @@ function intervalRows(g, data, key, place) {
       .attr("cx", p.at).attr("cy", p.y).attr("fill", p.colour);
     tx(row.select("text.val")).attr("x", p.at).attr("y", p.y - 16);
     row.select("text.val").text(p.value);
+    const lift = p.note ? (FIG.narrow ? -9 : -3) : 5;
     tx(row.select("text.lab"))
-      .attr("x", p.labelX).attr("y", p.y + (p.note ? -3 : 5))
+      .attr("x", p.labelX).attr("y", p.y + lift)
       .attr("fill", p.labelInk || COL.ink);
     row.select("text.lab").text(p.label);
-    tx(row.select("text.note")).attr("x", p.labelX).attr("y", p.y + 14);
+    tx(row.select("text.note")).attr("x", p.labelX)
+      .attr("y", p.y + (FIG.narrow ? 20 : 14));
     row.select("text.note").text(p.note || "");
   });
   return rows;
@@ -316,15 +334,18 @@ function drawWinning(state) {
     "the lottery moved enrolment, and enrolment moved care and bills");
   const fs = D.first_stage;
   const mid = 300;
+  // the labels are set larger on a phone, so the boxes that hold them are
+  // wider there and the arrows between them give up the room
+  const n = FIG.narrow;
   const boxes = [
-    { key: "draw", x: 20, y: mid - 36, w: 170, h: 72, at: 0,
+    { key: "draw", x: n ? 6 : 20, y: mid - 36, w: n ? 200 : 170, h: 72, at: 0,
       label: "Drawn by lottery", sub: "random" },
-    { key: "enrol", x: 330, y: mid - 36, w: 180, h: 72, at: 1,
+    { key: "enrol", x: n ? 294 : 330, y: mid - 36, w: n ? 238 : 180, h: 72, at: 1,
       label: "Enrolled in Medicaid",
       sub: state.stage >= 1 ? `+${num(fs.estimate, 1)} points` : "not random" },
-    { key: "visits", x: 650, y: mid - 86, w: 170, h: 64, at: 2,
+    { key: "visits", x: n ? 616 : 650, y: mid - 86, w: n ? 218 : 170, h: 64, at: 2,
       label: "Office visits", sub: "in the past year" },
-    { key: "bills", x: 650, y: mid + 22, w: 170, h: 64, at: 2,
+    { key: "bills", x: n ? 616 : 650, y: mid + 22, w: n ? 218 : 170, h: 64, at: 2,
       label: "Out of pocket bills", sub: "in the past year" },
   ];
 
@@ -348,16 +369,21 @@ function drawWinning(state) {
       .attr("stroke", live ? COL.navy : COL.steel)
       .attr("stroke-width", live ? 1.6 : 1);
     box.select("text.lab")
-      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 - 4).text(d.label);
+      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 + (n ? -8 : -4))
+      .text(d.label);
     box.select("text.sub")
-      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 + 16).text(d.sub);
+      .attr("x", d.x + d.w / 2).attr("y", d.y + d.h / 2 + (n ? 20 : 16))
+      .text(d.sub);
+    shrinkToFit(box.selectAll("text"), d.w - 18);
   });
 
   const arrows = [
-    { key: "take", x1: 190, y1: mid, x2: 330, y2: mid, at: 1,
+    { key: "take", x1: n ? 206 : 190, y1: mid, x2: n ? 294 : 330, y2: mid, at: 1,
       label: state.stage >= 1 ? "take-up" : "" },
-    { key: "up", x1: 510, y1: mid - 12, x2: 650, y2: mid - 54, at: 2, label: "" },
-    { key: "down", x1: 510, y1: mid + 12, x2: 650, y2: mid + 54, at: 2, label: "" },
+    { key: "up", x1: n ? 532 : 510, y1: mid - 12, x2: n ? 616 : 650,
+      y2: mid - 54, at: 2, label: "" },
+    { key: "down", x1: n ? 532 : 510, y1: mid + 12, x2: n ? 616 : 650,
+      y2: mid + 54, at: 2, label: "" },
   ];
   g.selectAll("g.arrow").data(arrows, (d) => d.key).join(
     (enter) => {
@@ -380,7 +406,7 @@ function drawWinning(state) {
       .attr("d", `M${d.x2},${d.y2} L${d.x2 - 10},${d.y2 - 5} L${d.x2 - 10},${d.y2 + 5} Z`);
     tx(arrow.select("path")).attr("fill", live ? COL.navy : COL.steel);
     arrow.select("text")
-      .attr("x", (d.x1 + d.x2) / 2).attr("y", d.y1 - 12)
+      .attr("x", (d.x1 + d.x2) / 2).attr("y", d.y1 - (n ? 48 : 12))
       .attr("fill", live ? COL.ink : COL.gray).text(d.label);
   });
 
@@ -808,7 +834,7 @@ function drawMissing(state) {
     }));
     g.selectAll("text.closing").data([0]).join(
       (enter) => enter.append("text").attr("class", "closing sub")
-        .attr("x", FIG.m.l + 64).attr("y", 625)
+        .attr("x", FIG.narrow ? FIG.capX : FIG.m.l + 64).attr("y", 625)
         .text("all four keep the saving, and all four keep a wide interval"),
     );
     return;
@@ -898,20 +924,27 @@ function drawMissing(state) {
 function drawPolicy(state) {
   const g = surface("#fig-policy", "policy", "Where the lottery answers sharply",
     "and where it leaves the question open");
+  // four boxes side by side have no room on a phone, so there the chain runs
+  // down the figure instead of across it
+  const n = FIG.narrow;
+  const w = n ? 500 : 130, h = n ? 68 : 86;
+  const step = n ? 100 : 210;
+  const top = n ? 160 : 200;
   const stages = [
-    { key: "offer", label: "Offered the", label2: "chance to apply", x: 40 },
-    { key: "apply", label: "Completes the", label2: "application", x: 250 },
-    { key: "enrol", label: "Enrolled in", label2: "Medicaid", x: 460 },
-    { key: "use", label: "Care used,", label2: "bills paid", x: 670 },
-  ];
-  const w = 130, h = 86, top = 200;
+    { key: "offer", label: "Offered the", label2: "chance to apply" },
+    { key: "apply", label: "Completes the", label2: "application" },
+    { key: "enrol", label: "Enrolled in", label2: "Medicaid" },
+    { key: "use", label: "Care used,", label2: "bills paid" },
+  ].map((d, i) => ({ ...d,
+    x: n ? 170 : 40 + i * step,
+    y: n ? top + i * step : top }));
   const focus = state.focus || [];
 
   g.selectAll("g.stage").data(stages, (d) => d.key).join(
     (enter) => {
       const box = enter.append("g").attr("class", "stage");
       box.append("rect").attr("rx", 3).attr("width", w).attr("height", h)
-        .attr("y", top).attr("fill", "#fff");
+        .attr("fill", "#fff");
       box.append("text").attr("class", "lab").attr("text-anchor", "middle")
         .style("font-weight", 600);
       box.append("text").attr("class", "lab second").attr("text-anchor", "middle")
@@ -921,12 +954,16 @@ function drawPolicy(state) {
   ).each(function (d) {
     const box = d3.select(this);
     const live = focus.includes(d.key);
-    box.select("rect").attr("x", d.x);
+    box.select("rect").attr("x", d.x).attr("y", d.y)
+      .attr("width", w).attr("height", h);
     tx(box.select("rect"))
       .attr("stroke", live ? COL.navy : COL.steel)
       .attr("stroke-width", live ? 1.8 : 1);
-    box.select("text.lab").attr("x", d.x + w / 2).attr("y", top + 37).text(d.label);
-    box.select("text.second").attr("x", d.x + w / 2).attr("y", top + 57).text(d.label2);
+    box.select("text.lab").attr("x", d.x + w / 2)
+      .attr("y", d.y + (n ? 28 : 37)).text(d.label);
+    box.select("text.second").attr("x", d.x + w / 2)
+      .attr("y", d.y + (n ? 54 : 57)).text(d.label2);
+    shrinkToFit(box.selectAll("text"), w - 18);
     tx(box.selectAll("text")).attr("fill", live ? COL.ink : COL.gray);
   });
 
@@ -944,12 +981,18 @@ function drawPolicy(state) {
     },
   ).each(function (d) {
     const link = d3.select(this);
-    const x1 = stages[d.from].x + w, x2 = stages[d.to].x;
-    const y = top + h / 2;
-    const live = focus.includes(stages[d.from].key) && focus.includes(stages[d.to].key);
-    link.select("line").attr("x1", x1 + 6).attr("x2", x2 - 10).attr("y1", y).attr("y2", y);
-    link.select("path")
-      .attr("d", `M${x2},${y} L${x2 - 10},${y - 5} L${x2 - 10},${y + 5} Z`);
+    const from = stages[d.from], to = stages[d.to];
+    const live = focus.includes(from.key) && focus.includes(to.key);
+    // down the page on a phone, across it on a wide screen
+    const x1 = n ? from.x + w / 2 : from.x + w;
+    const x2 = n ? x1 : to.x;
+    const y1 = n ? from.y + h + 6 : from.y + h / 2;
+    const y2 = n ? to.y : from.y + h / 2;
+    link.select("line").attr("x1", n ? x1 : x1 + 6).attr("y1", y1)
+      .attr("x2", n ? x2 : x2 - 10).attr("y2", n ? y2 - 10 : y2);
+    link.select("path").attr("d", n
+      ? `M${x2},${y2} L${x2 - 5},${y2 - 10} L${x2 + 5},${y2 - 10} Z`
+      : `M${x2},${y2} L${x2 - 10},${y2 - 5} L${x2 - 10},${y2 + 5} Z`);
     tx(link.select("line")).attr("stroke", live ? COL.navy : COL.steel)
       .attr("stroke-width", live ? 1.8 : 1.2);
     tx(link.select("path")).attr("fill", live ? COL.navy : COL.steel);
@@ -959,21 +1002,24 @@ function drawPolicy(state) {
   const band = state.band;
   g.selectAll("rect.band").data(band ? [band] : [], (d) => d.key).join(
     (enter) => enter.append("rect").attr("class", "band").attr("opacity", 0)
-      .attr("y", top - 40).attr("height", h + 80).attr("rx", 3)
-      .attr("fill", COL.faint),
+      .attr("rx", 3).attr("fill", COL.faint),
     (update) => update,
     (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
   ).each(function (d) {
     const from = stages.find((s) => s.key === d.from);
     const to = stages.find((s) => s.key === d.to);
     tx(d3.select(this)).attr("opacity", 1)
-      .attr("x", from.x - 16).attr("width", to.x + w - from.x + 32);
+      .attr("x", (n ? from.x : from.x) - 16)
+      .attr("width", (n ? w : to.x + w - from.x) + 32)
+      .attr("y", (n ? from.y : top) - (n ? 12 : 40))
+      .attr("height", n ? to.y + h - from.y + 24 : h + 80);
   }).lower();
 
   const caption = state.caption || "";
   g.selectAll("text.caption").data([caption], (d) => d).join(
     (enter) => enter.append("text").attr("class", "caption sub").attr("opacity", 0)
-      .attr("x", 40).attr("y", 150).attr("fill", COL.ink).text((d) => d),
+      .attr("x", n ? FIG.capX : 40).attr("y", n ? 120 : 150)
+      .attr("fill", COL.ink).text((d) => d),
     (update) => update,
     (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
   ).call((s) => tx(s).attr("opacity", 1));
@@ -982,15 +1028,15 @@ function drawPolicy(state) {
   g.selectAll("g.point").data(notes, (d) => d.t).join(
     (enter) => {
       const row = enter.append("g").attr("class", "point").attr("opacity", 0);
-      row.append("circle").attr("r", 3).attr("cx", 46);
-      row.append("text").attr("class", "lab").attr("x", 62);
+      row.append("circle").attr("r", 3).attr("cx", n ? 8 : 46);
+      row.append("text").attr("class", "lab").attr("x", n ? 26 : 62);
       return row;
     },
     (update) => update,
     (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
   ).each(function (d, i) {
     const row = d3.select(this);
-    const y = 400 + i * 38;
+    const y = (n ? 580 : 400) + i * (n ? 42 : 38);
     tx(row).attr("opacity", 1);
     settle(row.select("circle"), { cy: y - 5 });
     row.select("circle").attr("fill", d.firm === false ? COL.steel : COL.navy);
@@ -1001,7 +1047,7 @@ function drawPolicy(state) {
   const foot = state.foot || "";
   g.selectAll("text.foot").data([foot], (d) => d).join(
     (enter) => enter.append("text").attr("class", "foot sub").attr("opacity", 0)
-      .attr("x", 40).attr("y", 672).text((d) => d),
+      .attr("x", n ? FIG.capX : 40).attr("y", n ? 706 : 672).text((d) => d),
     (update) => update,
     (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
   ).call((s) => tx(s).attr("opacity", 1));
