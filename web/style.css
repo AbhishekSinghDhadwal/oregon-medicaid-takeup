@@ -411,8 +411,17 @@ code {
 
 @media (max-width: 900px) {
   .act { grid-template-columns: 1fr; gap: 0; }
-  .fig { height: 50vh; top: 0; align-items: flex-start; background: var(--paper); z-index: 2; }
-  .fig svg { max-height: 50vh; }
+  /* the box follows the chart instead of holding a fixed slice of the screen,
+     so a short chart leaves the text right under it */
+  .fig {
+    height: auto;
+    top: 0;
+    padding: 0.4rem 0 0.9rem;
+    align-items: flex-start;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .fig svg { max-height: 52vh; }
   .steps { padding: 4vh 0 0; }
   .card { margin-bottom: 30vh; }
   .rail-label { margin-left: 1rem; }
