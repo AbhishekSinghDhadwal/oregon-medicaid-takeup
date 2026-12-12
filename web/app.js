@@ -8,6 +8,17 @@ const FIG = { w: 840, h: 720, m: { t: 72, r: 32, b: 62, l: 190 } };
 // the title and the widest marks against the corners. keep a margin inside
 // the view box instead, so every chart sits in from the sides and the top.
 const PAD = { x: 30, t: 16 };
+// the canvas is the same whatever the screen, so on a phone it is drawn at
+// about a third size. the labels down the left are set larger there to stay
+// readable, which means they need a wider margin to sit in.
+function measureScreen() {
+  const narrow = window.innerWidth <= 900;
+  document.documentElement.classList.toggle("narrow", narrow);
+  FIG.m.l = narrow ? 300 : 190;
+  // a line of comment under a chart starts where the chart does on a wide
+  // screen. on a phone that margin is too deep to leave room for the words
+  FIG.capX = narrow ? 0 : 190;
+}
 const viewbox = (h) =>
   `${-PAD.x} ${-PAD.t} ${FIG.w + PAD.x * 2} ${h + PAD.t}`;
 const T = 680;
@@ -468,7 +479,7 @@ function drawSnap(state) {
       / get("doc_num_mod_12m", "ITT", "no_prior_SNAP").estimate;
     g.selectAll("text.closing").data([ratio]).join(
       (enter) => enter.append("text").attr("class", "closing sub")
-        .attr("x", FIG.m.l).attr("y", 590),
+        .attr("x", FIG.capX).attr("y", 590),
     ).text(`the two differ by a factor of about ${num(ratio, 1)}`);
     return;
   }
@@ -497,7 +508,7 @@ function drawSnap(state) {
     });
   });
 
-  g.selectAll("g.head").data(columns, (d) => d.key).join(
+  g.selectAll("text.head").data(columns, (d) => d.key).join(
     (enter) => enter.append("text").attr("class", "head sub").attr("opacity", 0)
       .attr("y", 152),
     (update) => update,
@@ -705,7 +716,7 @@ function drawSplits(state) {
     ? ["the households are the same, only the half we train on changes"] : [];
   g.selectAll("text.closing").data(closing, (d) => d).join(
     (enter) => enter.append("text").attr("class", "closing sub").attr("opacity", 0)
-      .attr("x", FIG.m.l).attr("y", 614).text((d) => d),
+      .attr("x", FIG.capX).attr("y", 614).text((d) => d),
     (update) => update,
     (exit) => exit.call((s) => tx(s).attr("opacity", 0).remove()),
   ).call((s) => tx(s).attr("opacity", 1));
@@ -1353,6 +1364,48 @@ function build() {
   });
 }
 
+// the label at the top of the page names the chapter in view. it also opens
+// the list of all of them, so a reader can leave for any chapter without
+// scrolling through the ones in between.
+function buildMenu() {
+  const label = document.getElementById("raillabel");
+  const menu = document.getElementById("railmenu");
+  const close = () => {
+    menu.hidden = true;
+    label.setAttribute("aria-expanded", "false");
+  };
+  Object.entries(ACTS).forEach(([chapter, act], i) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.dataset.ch = chapter;
+    const n = document.createElement("span");
+    n.className = "num";
+    n.textContent = i + 1;
+    item.append(n, document.createTextNode(act.label));
+    item.addEventListener("click", () => {
+      close();
+      const card = cards.find((c) => c.chapter === chapter && c.index === 0);
+      // land the first card of the chapter where the page reads it as current
+      const top = card.node.getBoundingClientRect().top + window.scrollY
+        - window.innerHeight * 0.45 + 40;
+      window.scrollTo({ top, behavior: "smooth" });
+    });
+    menu.appendChild(item);
+  });
+  label.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    label.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !menu.contains(event.target)) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+}
+
 function activate(entry) {
   if (current && current.chapter === entry.chapter && current.index === entry.index) return;
   cards.forEach((c) => c.node.classList.toggle("on",
@@ -1364,7 +1417,10 @@ function activate(entry) {
   for (let i = 0; i <= entry.index; i += 1) act.steps[i].run(state);
   act.draw(state);
   fit(entry.chapter);
-  d3.select("#raillabel").text(act.label);
+  document.getElementById("raillabel").firstChild.nodeValue = act.label;
+  document.querySelectorAll("#railmenu button").forEach((b) => {
+    b.setAttribute("aria-current", b.dataset.ch === entry.chapter ? "true" : "false");
+  });
   current = entry;
 }
 
@@ -1390,9 +1446,16 @@ let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
+    measureScreen();
     if (!D) return;
     if (!current) { drawCover(); return; }
     drawCover();
+    // the labels down the left take a different width on the other side of
+    // the breakpoint, so every chart is measured again from scratch
+    document.querySelectorAll(".act svg").forEach((node) => {
+      delete node.dataset.fitKind;
+      node.setAttribute("viewBox", viewbox(FIG.h));
+    });
     const held = current;
     current = null;
     activate(held);
@@ -1470,10 +1533,12 @@ function drawCover() {
 
 d3.json("data.json").then((loaded) => {
   D = loaded;
+  measureScreen();
   fillProse();
   drawCover();
   fillHeadline();
   build();
+  buildMenu();
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
   activate(cards[0]);

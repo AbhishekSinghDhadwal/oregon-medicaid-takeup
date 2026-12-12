@@ -22,7 +22,7 @@ body {
   background: var(--paper);
   color: var(--body);
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -229,27 +229,87 @@ body::before {
 .rail-label {
   display: inline-block;
   font-family: var(--sans);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gray);
   background: var(--paper);
-  padding: 0.2rem 0.55rem 0.25rem;
+  padding: 0.25rem 0.6rem 0.3rem;
+  border: 0;
   border-radius: 0 0 3px 0;
   margin: 0 0 0 1.5rem;
   opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
   transition: opacity 0.3s;
+  text-align: left;
 }
 
-.rail.on .rail-label { opacity: 1; }
+/* the label doubles as the way out of a chapter, so it says so */
+.rail-label::after {
+  content: " \25BE";
+  color: var(--steel);
+}
+
+.rail-label[aria-expanded="true"]::after { color: var(--navy); }
+
+.rail.on .rail-label { opacity: 1; pointer-events: auto; }
+
+.rail-label:hover { color: var(--navy); }
+
+/* the chapter list the label opens */
+.rail-menu {
+  position: absolute;
+  left: 1.5rem;
+  margin-top: -1px;
+  width: 17rem;
+  max-width: calc(100vw - 3rem);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0 2px 2px 2px;
+  box-shadow: 0 10px 24px rgba(20, 33, 61, 0.12);
+  padding: 0.3rem 0;
+  pointer-events: auto;
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.rail-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  color: var(--body);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.rail-menu button:hover { background: var(--faint); color: var(--navy); }
+
+.rail-menu button[aria-current="true"] {
+  color: var(--navy);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--navy);
+}
+
+.rail-menu .num {
+  color: var(--steel);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.6rem;
+}
+
+.rail-menu button[aria-current="true"] .num { color: var(--navy); }
 
 /* ------------------------------------------------------------ the chapters */
 
 .act {
   display: grid;
-  grid-template-columns: 1fr 22rem;
-  gap: 2.5rem;
-  max-width: 84rem;
+  grid-template-columns: 1fr 21rem;
+  gap: 2rem;
+  max-width: 92rem;
   margin: 0 auto;
   padding: 0 1.5rem;
   align-items: start;
@@ -266,7 +326,7 @@ body::before {
 
 .fig svg { width: 100%; height: auto; max-height: 90vh; overflow: visible; }
 
-.steps { padding: 24vh 0; }
+.steps { padding: 18vh 0; }
 
 .card {
   background: #fff;
@@ -274,13 +334,13 @@ body::before {
   border-left: 2px solid var(--rule);
   border-radius: 2px;
   padding: 1.4rem 1.5rem;
-  margin: 0 0 30vh;
+  margin: 0 0 20vh;
   opacity: 0.45;
   transform: translateY(6px);
   transition: opacity 0.35s, transform 0.35s, border-left-color 0.35s;
 }
 
-.card:last-child { margin-bottom: 14vh; }
+.card:last-child { margin-bottom: 12vh; }
 
 .card.on {
   opacity: 1;
@@ -289,19 +349,19 @@ body::before {
 }
 
 .card h2 {
-  font-size: 1.2rem;
+  font-size: 1.32rem;
   font-weight: 600;
   color: var(--ink);
   margin: 0 0 0.6rem;
   line-height: 1.3;
 }
 
-.card p { margin: 0 0 0.8rem; font-size: 0.98rem; }
+.card p { margin: 0 0 0.8rem; font-size: 1.04rem; }
 .card p:last-child { margin-bottom: 0; }
 
 .card .note {
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--gray);
   line-height: 1.5;
 }
@@ -311,11 +371,23 @@ body::before {
 /* ------------------------------------------------------------- figure bits */
 
 .fig text { font-family: var(--sans); fill: var(--body); }
-.ttl { font-size: 19px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
-.sub { font-size: 13.5px; fill: var(--gray); }
-.ax { font-size: 13px; fill: var(--gray); }
-.val { font-size: 14px; font-weight: 600; fill: var(--ink); }
-.lab { font-size: 14.5px; fill: var(--body); }
+.ttl { font-size: 21px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
+.sub { font-size: 15px; fill: var(--gray); }
+.ax { font-size: 14.5px; fill: var(--gray); }
+.val { font-size: 15.5px; font-weight: 600; fill: var(--ink); }
+.lab { font-size: 16px; fill: var(--body); }
+
+/* a phone fits the whole canvas into about a third of its drawn width, which
+   turns readable type into five pixels. the chart gives its labels more room
+   on a narrow screen and the type steps up to meet it */
+html.narrow .ttl { font-size: 31px; }
+html.narrow .sub { font-size: 21px; }
+html.narrow .ax { font-size: 20px; }
+html.narrow .val { font-size: 22px; }
+html.narrow .lab { font-size: 21px; }
+/* three of these sit side by side over the panels they name, so they take
+   the smallest step up of the lot */
+html.narrow .head { font-size: 17px; }
 .axis line, .axis path { stroke: var(--steel); }
 .axis .domain { stroke: var(--steel); }
 .zero { stroke: var(--steel); stroke-dasharray: 3 3; }
@@ -410,7 +482,9 @@ code {
 /* ------------------------------------------------------------------ narrow */
 
 @media (max-width: 900px) {
-  .act { grid-template-columns: 1fr; gap: 0; }
+  /* every pixel taken off the sides goes into the chart, which is drawn at
+     about a third size here and needs the room more than the margin does */
+  .act { grid-template-columns: 1fr; gap: 0; padding: 0 0.9rem; }
   /* the box follows the chart instead of holding a fixed slice of the screen,
      so a short chart leaves the text right under it */
   .fig {
@@ -427,17 +501,28 @@ code {
      across the top and the figure sticks underneath it */
   .rail-label {
     display: block;
+    width: 100%;
     margin: 0;
     /* line the label up with the figure and the cards under it */
-    padding: 0.25rem 1.5rem 0.3rem;
+    padding: 0.25rem 0.9rem 0.3rem;
     border-radius: 0;
     border-bottom: 1px solid var(--rule);
   }
+  .rail-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+  .rail-menu button { padding: 0.6rem 0.9rem; font-size: 0.92rem; }
   .fig { top: 1.75rem; }
   .act { padding-top: 1.75rem; }
   /* a third of a screen between paragraphs reads as dead scroll on a phone */
-  .card { margin-bottom: 14vh; }
-  .card:last-child { margin-bottom: 10vh; }
+  .card { margin-bottom: 10vh; }
+  .card:last-child { margin-bottom: 8vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
