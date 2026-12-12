@@ -49,6 +49,39 @@ function surface(id, kind, title, subtitle) {
   return plot;
 }
 
+// not every step fills the canvas. the empty strip under a short chart is
+// what pushes the text off a phone screen, so trim the view box to the marks
+// that are actually drawn. marks arrive over the length of a transition, so
+// measure a few times and keep the tallest reading of the current chart.
+function fit(chapter) {
+  const svg = d3.select(`.act[data-ch="${chapter}"] svg`);
+  if (svg.empty()) return;
+  const node = svg.node();
+  const plot = svg.select("g.plot");
+  const kind = plot.attr("data-kind");
+  if (node.dataset.fitKind !== kind) {
+    node.dataset.fitKind = kind;
+    node.fitMax = 0;
+  }
+  const measure = () => {
+    const box = plot.node().getBBox();
+    node.fitMax = Math.max(node.fitMax || 0, Math.ceil(box.y + box.height));
+    const h = Math.min(Math.max(node.fitMax + 24, 340), FIG.h);
+    const view = `0 0 ${FIG.w} ${h}`;
+    if (svg.attr("viewBox") === view) return;
+    if (node.dataset.fitted === "yes") {
+      svg.transition().duration(340).ease(EASE).attr("viewBox", view);
+    } else {
+      svg.attr("viewBox", view);
+      node.dataset.fitted = "yes";
+    }
+  };
+  measure();
+  (node.fitTimers || []).forEach(clearTimeout);
+  node.fitTimers = [T + 60, T + 460, T + 1200, T + 2400].map(
+    (d) => setTimeout(measure, d));
+}
+
 function tx(selection) {
   return selection.transition().duration(T).ease(EASE);
 }
@@ -1276,6 +1309,7 @@ function activate(entry) {
   // reader arrived
   for (let i = 0; i <= entry.index; i += 1) act.steps[i].run(state);
   act.draw(state);
+  fit(entry.chapter);
   d3.select("#raillabel").text(act.label);
   current = entry;
 }
