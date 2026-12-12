@@ -4,6 +4,12 @@
 
 
 const FIG = { w: 840, h: 720, m: { t: 72, r: 32, b: 62, l: 190 } };
+// the drawing used to run to the very edge of the box, which on a phone put
+// the title and the widest marks against the corners. keep a margin inside
+// the view box instead, so every chart sits in from the sides and the top.
+const PAD = { x: 30, t: 16 };
+const viewbox = (h) =>
+  `${-PAD.x} ${-PAD.t} ${FIG.w + PAD.x * 2} ${h + PAD.t}`;
 const T = 680;
 const EASE = d3.easeCubicOut;
 const COL = {
@@ -32,7 +38,7 @@ function surface(id, kind, title, subtitle) {
   let svg = host.select("svg");
   if (svg.empty()) {
     svg = host.append("svg")
-      .attr("viewBox", `0 0 ${FIG.w} ${FIG.h}`)
+      .attr("viewBox", viewbox(FIG.h))
       .attr("preserveAspectRatio", "xMidYMid meet");
     svg.append("text").attr("class", "ttl").attr("x", 0).attr("y", 26);
     svg.append("text").attr("class", "sub").attr("x", 0).attr("y", 48);
@@ -49,63 +55,84 @@ function surface(id, kind, title, subtitle) {
   return plot;
 }
 
-// not every step fills the canvas. the empty strip under a short chart is
-// what pushes the text off a phone screen, so trim the view box to the marks
-// that are actually drawn. marks arrive over the length of a transition, so
-// measure a few times and keep the tallest reading of the current chart.
+// resizing the box moves the text under it, which can bring the next card to
+// the middle of the screen and start the whole thing over. a chart that keeps
+// resizing is in that loop, so it stops resizing and keeps its full height.
+function moved(node) {
+  const now = Date.now();
+  node.fitMoves = (node.fitMoves || []).filter((t) => now - t < 4000);
+  node.fitMoves.push(now);
+  if (node.fitMoves.length > 6) node.fitStuck = true;
+}
+
+// not every step fills the canvas, and the empty strip under a short chart is
+// what pushes the text off a phone screen. trim the view box to the marks the
+// current step actually draws. marks arrive over the length of a transition,
+// so measure on every frame while they move: the box grows the moment it has
+// to, and only gives space back once everything has landed.
 function fit(chapter) {
   const svg = d3.select(`.act[data-ch="${chapter}"] svg`);
   if (svg.empty()) return;
   const node = svg.node();
   const plot = svg.select("g.plot");
   const kind = plot.attr("data-kind");
-  // one height per chart, the tallest its steps need, so the box does not
-  // resize under the reader every time a step adds a mark
   if (node.dataset.fitKind !== kind) {
     node.dataset.fitKind = kind;
     node.fitLift = null;
-    node.fitMax = 0;
+    node.fitStuck = false;
+    node.fitMoves = [];
   }
-  const measure = (allowShrink) => {
-    const box = plot.node().getBBox();
+  node.fitWant = 0;
+  // one grow and one shrink per step, however many frames they take
+  const seen = { grow: false, shrink: false };
+  const measure = (settled) => {
+    const b = plot.node().getBBox();
     // mid transition a mark can report a wild position. ignore those
-    if (!box.height || box.height > FIG.h * 2) return;
+    if (!b.height || b.height > FIG.h * 2) return;
     // some charts start well down the canvas, which leaves a band of nothing
     // under the subtitle. lift the plot so it sits just beneath the text, and
-    // only ever lift it less than before so nothing is pushed off the top
+    // only ever lift it less than before so nothing is pushed off the top.
     // a mark on its way in can read above the top margin, which is not a real
     // position, so leave the lift alone on those rounds
-    if (box.y >= 0) {
-      const want = Math.max(Math.round(box.y) - 72, 0);
+    if (b.y >= 0) {
+      const want = Math.max(Math.round(b.y) - FIG.m.t, 0);
       const next = node.fitLift ? Math.min(node.fitLift, want) : want;
       if (next !== node.fitLift) {
         node.fitLift = next;
         plot.attr("transform", next ? `translate(0,${-next})` : null);
       }
     }
-    const lift = node.fitLift || 0;
-    node.fitMax = Math.max(node.fitMax || 0,
-      Math.ceil(box.y + box.height) - lift);
-    const h = Math.min(Math.max(node.fitMax + 24, 320), FIG.h);
-    const now = Number(svg.attr("viewBox").split(" ")[3]);
-    // marks arrive over the length of a transition, so grow the box at once
-    // and wait until they have landed before taking any of it back
-    if (h === now || (!allowShrink && h < now)) return;
-    if (node.dataset.fitted === "yes") {
-      svg.transition().duration(340).ease(EASE)
-        .attr("viewBox", `0 0 ${FIG.w} ${h}`);
-    } else {
-      svg.attr("viewBox", `0 0 ${FIG.w} ${h}`);
-      node.dataset.fitted = "yes";
+    const bottom = Math.ceil(b.y + b.height) - (node.fitLift || 0);
+    // while marks are moving, marks on their way out still count, so keep the
+    // tallest reading. once they have gone, the reading on its own is right
+    node.fitWant = settled ? bottom : Math.max(node.fitWant, bottom);
+    const h = Math.min(Math.max(node.fitWant + 24, 300), FIG.h);
+    const now = Number(svg.attr("viewBox").split(" ")[3]) - PAD.t;
+    if (h > now) {
+      // a mark is about to need the room, so take it at once
+      svg.interrupt().attr("viewBox", viewbox(h));
+      if (!seen.grow) { seen.grow = true; moved(node); }
+    } else if (settled && now - h >= 40 && !node.fitStuck) {
+      // giving space back moves the text under the chart, so do it only when
+      // it is worth a reader noticing, and only once the chart is still
+      svg.transition().duration(340).ease(EASE).attr("viewBox", viewbox(h));
+      if (!seen.shrink) { seen.shrink = true; moved(node); }
     }
   };
-  measure(false);
   (node.fitTimers || []).forEach(clearTimeout);
+  cancelAnimationFrame(node.fitRaf);
+  const until = Date.now() + T + 120;
+  const frame = () => {
+    measure(false);
+    if (Date.now() < until) node.fitRaf = requestAnimationFrame(frame);
+  };
+  frame();
+  // one reading as the marks land, then two more in case a slow frame meant
+  // the first one caught the chart still moving
   node.fitTimers = [
-    setTimeout(() => measure(false), T + 60),
-    setTimeout(() => measure(false), T + 460),
-    setTimeout(() => measure(true), T + 1200),
-    setTimeout(() => measure(true), T + 2400),
+    setTimeout(() => measure(true), T + 420),
+    setTimeout(() => measure(true), T + 1100),
+    setTimeout(() => measure(true), T + 2200),
   ];
 }
 

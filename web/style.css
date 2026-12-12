@@ -428,7 +428,8 @@ code {
   .rail-label {
     display: block;
     margin: 0;
-    padding: 0.25rem 1rem 0.3rem;
+    /* line the label up with the figure and the cards under it */
+    padding: 0.25rem 1.5rem 0.3rem;
     border-radius: 0;
     border-bottom: 1px solid var(--rule);
   }
