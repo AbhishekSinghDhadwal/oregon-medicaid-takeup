@@ -365,9 +365,9 @@ function drawWinning(state) {
       label: "Enrolled in Medicaid",
       sub: state.stage >= 1 ? `+${num(fs.estimate, 1)} points` : "not random" },
     { key: "visits", x: n ? 616 : 650, y: mid - 86, w: n ? 218 : 170, h: 64, at: 2,
-      label: "Office visits", sub: "in the past year" },
+      label: "Office visits", sub: "in the past six months" },
     { key: "bills", x: n ? 616 : 650, y: mid + 22, w: n ? 218 : 170, h: 64, at: 2,
-      label: "Out of pocket bills", sub: "in the past year" },
+      label: "Out of pocket bills", sub: "in the past six months" },
   ];
 
   g.selectAll("g.box").data(boxes, (d) => d.key).join(
@@ -482,7 +482,7 @@ function drawAverage(state) {
   axisX(g, x, y.range()[1] + 62,
     spending ? ((v) => money(v)) : ((v) => num(v, v % 1 ? 2 : 0)),
     rows[0].unit === "points" ? "change in percentage points"
-      : spending ? "change in dollars over twelve months"
+      : spending ? "change in dollars over six months"
         : "change in visits over six months");
 
   intervalRows(g, rows, (r) => r.outcome, (r) => ({
@@ -819,7 +819,7 @@ function drawPower(state) {
     tx(col.select("text.val")).attr("x", centre).attr("y", y(r.rejection) - 11);
     col.select("text.val").text(num(r.rejection, 1) + "%");
     tx(col.select("text.size")).attr("x", centre).attr("y", FIG.h - 100);
-    col.select("text.size").text(r.sd === 0 ? "none" : `${num(r.sd, 2)} SD`);
+    col.select("text.size").text(r.sd === 0 ? "none" : `${num(r.sd, 2)} visits`);
     tx(col.select("text.shape")).attr("x", centre).attr("y", FIG.h - 78);
     col.select("text.shape").text(names[r.form]);
   });
@@ -1092,7 +1092,7 @@ const ACTS = {
             It went to <b>${count(0)}</b> people, with the same questions for people who had been
             drawn and people who had not.`,
         run: (s) => { s.stage = 1; } },
-      { h: "Just under a quarter of the list answered",
+      { h: "Just under a third of the list answered",
         p: `The answers that could be weighted back to the mailing came from
             <b>${count(0)}</b> people. Because the draw was random, the two arms of that group
             look alike on everything we can measure from the lottery list.`,
@@ -1138,7 +1138,7 @@ const ACTS = {
             actually enrolled. Roughly one more trip to a doctor in half a year.`,
         run: (s) => { s.perEnrollee = true; } },
       { h: "Their own spending fell",
-        p: `Out of pocket spending over the year fell by <b>${money(0)}</b> per person offered
+        p: `Out of pocket spending over six months fell by <b>${money(0)}</b> per person offered
             the chance, and by <b>${money(0)}</b> per enrolled person. The interval is wide, and
             the last chapter of this page is about how fragile that number turns out to be.`,
         run: (s) => {
@@ -1173,7 +1173,7 @@ const ACTS = {
         p: `The food assistance group enrolled at nearly twice the rate. Once enrolled, the two
             groups look much more alike, and the difference between them is not something the
             data can pin down.`,
-        note: "The take-up gap survives a multiplicity adjustment across the six subgroup splits we test. The gap per enrolled person does not come close.",
+        note: "The take-up gap survives a multiplicity adjustment across the twelve subgroup tests we run, three characteristics by four outcomes. The gap per enrolled person does not come close.",
         run: (s) => { s.stage = 2; } },
     ],
   },
@@ -1234,7 +1234,7 @@ const ACTS = {
             data and ran the whole pipeline a thousand times on each.`,
         run: (s) => { s.forms = ["constant"]; } },
       { h: "A moderate gap is found about four times in ten",
-        p: `With a real spread in effects of 0.15 standard deviations, the test picks it up
+        p: `With a real spread in effects of 0.15 visits, the test picks it up
             <b>${num(0, 1)}</b> per cent of the time. Six times out of ten a real pattern of
             that size goes unseen.`,
         run: (s) => { s.forms = ["constant", "linear", "nonlinear"]; } },
@@ -1543,7 +1543,7 @@ function fillHeadline() {
     { k: "Office visits", v: "+" + num(visits.iv.estimate),
       p: "over six months, per person who enrolled because of the draw" },
     { k: "Out of pocket", v: "\u2212" + money(Math.abs(spend.iv.estimate)),
-      p: "over twelve months, for the same group" },
+      p: "over six months, for the same group" },
   ];
   d3.select("#headline").selectAll("div").data(items).join("div")
     .html((d) => `<dt>${d.k}</dt><dd>${d.v}</dd><p>${d.p}</p>`);
