@@ -22,8 +22,8 @@ function measureScreen() {
   // screen. on a phone that margin is too deep to leave room for the words
   FIG.capX = narrow ? 0 : 220;
 }
-const viewbox = (h) =>
-  `${-PAD.x} ${-PAD.t} ${FIG.w + PAD.x * 2} ${h + PAD.t}`;
+const viewbox = (h, l = 0, r = FIG.w) =>
+  `${l - PAD.x} ${-PAD.t} ${r - l + PAD.x * 2} ${h + PAD.t}`;
 const T = 680;
 const EASE = d3.easeCubicOut;
 const COL = {
@@ -93,6 +93,8 @@ function fit(chapter) {
   if (node.dataset.fitKind !== kind) {
     node.dataset.fitKind = kind;
     node.fitLift = null;
+    node.fitLeft = null;
+    node.fitRight = null;
     node.fitStuck = false;
     node.fitMoves = [];
   }
@@ -116,20 +118,39 @@ function fit(chapter) {
         plot.attr("transform", next ? `translate(0,${-next})` : null);
       }
     }
+    // a chart that does not use the full width of the canvas leaves a strip
+    // of nothing between it and the words beside it, so take the sides in as
+    // well. this reads everything drawn and not just the plot, so the title
+    // is in too, and only once the marks have landed: a mark on its way in
+    // reports a position it never holds, and the sides would keep it
+    // on a phone the canvas already fills the width and its height is what is
+    // capped, so taking the sides in there only makes the drawing smaller
+    if (settled && !FIG.narrow) {
+      const all = node.getBBox();
+      if (all.width && all.x > -400 && all.x + all.width < FIG.w + 400) {
+        node.fitLeft = Math.min(0, Math.floor(all.x));
+        node.fitRight = Math.max(node.fitLeft + 320, Math.ceil(all.x + all.width));
+      }
+    }
     const bottom = Math.ceil(b.y + b.height) - (node.fitLift || 0);
     // while marks are moving, marks on their way out still count, so keep the
     // tallest reading. once they have gone, the reading on its own is right
     node.fitWant = settled ? bottom : Math.max(node.fitWant, bottom);
     const h = Math.min(Math.max(node.fitWant + 24, 300), FIG.h);
-    const now = Number(svg.attr("viewBox").split(" ")[3]) - PAD.t;
-    if (h > now) {
+    const l = FIG.narrow ? 0 : node.fitLeft ?? 0;
+    const r = FIG.narrow ? FIG.w : node.fitRight ?? FIG.w;
+    const parts = svg.attr("viewBox").split(" ").map(Number);
+    const now = parts[3] - PAD.t;
+    const sides = parts[0] !== l - PAD.x || parts[2] !== r - l + PAD.x * 2;
+    if (h > now || sides) {
       // a mark is about to need the room, so take it at once
-      svg.interrupt().attr("viewBox", viewbox(h));
+      svg.interrupt().attr("viewBox", viewbox(Math.max(h, now), l, r));
       if (!seen.grow) { seen.grow = true; moved(node); }
     } else if (settled && now - h >= 40 && !node.fitStuck) {
       // giving space back moves the text under the chart, so do it only when
       // it is worth a reader noticing, and only once the chart is still
-      svg.transition().duration(340).ease(EASE).attr("viewBox", viewbox(h));
+      svg.transition().duration(340).ease(EASE)
+        .attr("viewBox", viewbox(h, l, r));
       if (!seen.shrink) { seen.shrink = true; moved(node); }
     }
   };

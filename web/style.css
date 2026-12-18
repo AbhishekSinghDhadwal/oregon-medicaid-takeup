@@ -307,9 +307,11 @@ body::before {
 
 .act {
   display: grid;
-  grid-template-columns: 1fr 21rem;
-  gap: 2rem;
-  max-width: 92rem;
+  /* past about seventy rems the chart only gets bigger, not clearer, and the
+     reading column drifts away from it across an empty middle */
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2.5rem;
+  max-width: 74rem;
   margin: 0 auto;
   padding: 0 1.5rem;
   align-items: start;
@@ -326,7 +328,7 @@ body::before {
 
 .fig svg { width: 100%; height: auto; max-height: 90vh; overflow: visible; }
 
-.steps { padding: 18vh 0; }
+.steps { padding: 14vh 0; }
 
 .card {
   background: #fff;
